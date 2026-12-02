@@ -438,10 +438,10 @@ $('#demo').addEventListener('click', () => {
   renderFiles();
 });
 
-/* ---------- Story: palette & generative shapes ---------- */
-const C = {
-  ink: '#0b0b0f', paper: '#f6f1e7', acid: '#e6ff3d', pink: '#ff5cb8', orange: '#ff8a1a',
-  violet: '#5b12d6', green: '#16e07a', red: '#ff2d2d', blue: '#2f5bff', lilac: '#c9a8ff',
+/* ---------- Story: palette & thermal auras ---------- */
+const T = {
+  ink: '#121212', paper: '#f4f1ea', lime: '#cdf564', salmon: '#f7958a', peri: '#a7a3f5', cyan: '#9ef0ee',
+  ice: '#e9fbff', violet: '#7d78f2', red: '#ff4b3a', green: '#3f9b2b', moss: '#16240f', deep: '#4b2fd6',
 };
 let uid = 0;
 const gid = p => `${p}${++uid}`;
@@ -449,234 +449,173 @@ const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
 const r1 = n => Math.round(n * 10) / 10;
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
-// Nested, stepped frames receding into a gradient.
-function tunnel(cls, cols = [C.pink, C.red, '#1a0008']) {
-  const id = gid('t');
-  let rects = '';
-  for (let i = 0; i < 7; i++) {
-    const w = 560 - i * 72, h = 300 - i * 38;
-    rects += `<rect x="${-w / 2}" y="${-h / 2 + i * 4}" width="${w}" height="${h}" fill="url(#${id}${i % 2})" transform="rotate(${i * 2.5})"/>`;
+// [offset, colour, opacity]
+const HEAT = [[0, T.ice], [.15, T.cyan], [.3, T.violet], [.46, T.red], [.62, T.green], [.8, T.moss], [1, T.ink, 0]];
+const HEAT_RING = [[0, T.ink, 0], [.52, T.ink, 0], [.6, T.violet], [.68, T.red], [.77, T.green], [.86, T.cyan], [.94, T.violet, .6], [1, T.ink, 0]];
+const stops = list => list.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
+const cssHeat = (x, y) => `radial-gradient(circle at ${x}% ${y}%, ${T.ice} 0%, ${T.cyan} 12%, ${T.violet} 26%, ${T.red} 42%, ${T.green} 60%, ${T.moss} 82%, #0d0d0d 100%)`;
+
+/* Blurred, noise-warped heat-map shapes. kind: edges | corner | ring | map | pill */
+function aura(seed, kind, fit = 'xMidYMid slice') {
+  const id = gid('a'), r = rng(seed);
+  const ell = (cx, cy, rx, ry, rot, g = 'h') => `<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(rx)}" ry="${r1(ry)}" transform="rotate(${r1(rot)} ${r1(cx)} ${r1(cy)})" fill="url(#${id}${g})"/>`;
+  let shapes = '', warp = 110, blur = 14;
+  if (kind === 'edges') shapes = ell(250 + r() * 80, -10, 360, 240, -14 + r() * 28) + ell(120 + r() * 80, 820, 370, 250, -14 + r() * 28);
+  if (kind === 'corner') shapes = ell(390, 20, 280, 210, 32) + ell(10, 790, 280, 220, 32);
+  if (kind === 'ring') { shapes = ell(200, 400, 360, 560, 0, 'r'); warp = 50; }
+  if (kind === 'map') { for (let i = 0; i < 6; i++) shapes += ell(30 + r() * 340, 560 + r() * 220, 50 + r() * 90, 35 + r() * 55, r() * 180); warp = 140; blur = 9; }
+  if (kind === 'pill') {
+    const rect = (w, c, o = 1) => `<rect x="52" y="120" width="296" height="580" rx="148" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
+    shapes = rect(260, T.green, .85) + rect(120, T.red) + rect(40, T.violet) + `<rect x="66" y="134" width="268" height="552" rx="134" fill="${T.ink}"/>`;
+    warp = 26; blur = 12;
   }
-  const grad = (n, y1, y2) => `<linearGradient id="${id}${n}" x1="0" y1="${y1}" x2="0" y2="${y2}"><stop offset="0" stop-color="${cols[0]}"/><stop offset=".55" stop-color="${cols[1]}"/><stop offset="1" stop-color="${cols[2]}"/></linearGradient>`;
-  return `<svg class="shape tunnel ${cls}" viewBox="-300 -200 600 400" aria-hidden="true"><defs>${grad(0, 0, 1)}${grad(1, 1, 0)}</defs><g transform="rotate(-26)">${rects}</g></svg>`;
+  return `<svg class="aura" viewBox="0 0 400 800" preserveAspectRatio="${fit}" aria-hidden="true"><defs>
+    <radialGradient id="${id}h">${stops(HEAT)}</radialGradient>
+    <radialGradient id="${id}r">${stops(HEAT_RING)}</radialGradient>
+    <filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".007 .012" numOctaves="2" seed="${seed % 1000}"/>
+      <feDisplacementMap in="SourceGraphic" scale="${warp}" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="${blur}"/>
+    </filter></defs><g filter="url(#${id}f)">${shapes}</g></svg>`;
 }
 
-// The headline number repeated in colour bands, cropped top and bottom.
-function bands(txt) {
-  const rows = [[C.orange, C.ink], [C.pink, C.ink], [C.violet, C.acid], [C.green, C.ink]];
-  return `<div class="bands rise" aria-hidden="true">${rows.map(([bg, fg], i) => `<div style="background:${bg};color:${fg}"><span style="--i:${i}">${esc(txt)}</span></div>`).join('')}</div>`;
-}
-
-// Smooth random closed blob.
-function blob(seed, c1, c2, cls = '') {
-  const r = rng(seed), n = 9, pts = [];
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, rad = 120 + r() * 80; pts.push([Math.cos(a) * rad, Math.sin(a) * rad]); }
-  let d = `M${r1(pts[0][0])},${r1(pts[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    d += ` C${r1(p1[0] + (p2[0] - p0[0]) / 6)},${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)},${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])},${r1(p2[1])}`;
-  }
-  const id = gid('b');
-  return `<svg class="shape blob ${cls}" viewBox="-220 -220 440 440" aria-hidden="true"><defs><radialGradient id="${id}" cx=".3" cy=".25" r=".95"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs><path d="${d}" fill="url(#${id})"/></svg>`;
-}
-
-// Petal bloom: outer ring + offset inner ring, radial gradients.
-function flower(n, c1, c2, cls = '') {
-  const id = gid('f');
-  let p = '';
-  for (let i = 0; i < n; i++) p += `<ellipse cx="0" cy="-98" rx="${300 / n + 12}" ry="94" fill="url(#${id}a)" transform="rotate(${(i * 360) / n})"/>`;
-  for (let i = 0; i < n; i++) p += `<ellipse cx="0" cy="-48" rx="${150 / n + 8}" ry="48" fill="url(#${id}b)" transform="rotate(${(i * 360) / n + 180 / n})"/>`;
-  return `<svg class="shape flower ${cls}" viewBox="-200 -200 400 400" aria-hidden="true"><defs>
-    <radialGradient id="${id}a" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="192"><stop offset=".15" stop-color="${c2}"/><stop offset=".8" stop-color="${c1}"/></radialGradient>
-    <radialGradient id="${id}b" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="96"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/></radialGradient>
-  </defs><g class="spin">${p}</g></svg>`;
-}
-
-// Four-point glints scattered around a box.
-function sparkles(seed, color, count = 4) {
-  const r = rng(seed);
-  let out = '';
-  for (let i = 0; i < count; i++) {
-    const s = 14 + r() * 22;
-    out += `<svg class="glint" style="left:${r1(6 + r() * 82)}%;top:${r1(4 + r() * 86)}%;width:${s}px;animation-delay:${r1(r() * 2)}s" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M0,-1C.12,-.12 .12,-.12 1,0C.12,.12 .12,.12 0,1C-.12,.12 -.12,.12 -1,0C-.12,-.12 -.12,-.12 0,-1Z" fill="${color}"/></svg>`;
-  }
-  return out;
-}
-
-function burst(spikes, c1, c2) {
-  const id = gid('s');
-  const pts = [];
-  for (let i = 0; i < spikes * 2; i++) { const a = (i / (spikes * 2)) * Math.PI * 2, rad = i % 2 ? 150 : 190; pts.push(`${r1(Math.cos(a) * rad)},${r1(Math.sin(a) * rad)}`); }
-  return `<svg class="shape burst" viewBox="-200 -200 400 400" aria-hidden="true"><defs><radialGradient id="${id}"><stop offset=".2" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs><polygon points="${pts.join(' ')}" fill="url(#${id})"/></svg>`;
-}
-
-function rings(n, color) {
-  let c = '';
-  for (let i = 1; i <= n; i++) c += `<circle r="${i * (200 / n)}" fill="none" stroke="${color}" stroke-width="${1 + (n - i) * .4}" style="animation-delay:${i * -0.4}s"/>`;
-  return `<svg class="shape rings" viewBox="-200 -200 400 400" aria-hidden="true">${c}</svg>`;
-}
-
-function confetti(items, seed) {
-  const r = rng(seed), cols = [C.pink, C.orange, C.violet, C.green, C.blue, C.red];
-  const max = Math.max(...items.map(t => t.amt));
-  let c = '';
-  items.slice(0, 420).forEach((t, i) => {
-    let x, y;
-    do { x = r() * 400; y = r() * 720; } while (y > 200 && y < 540 && x > 30 && x < 370);
-    const rad = 3 + Math.sqrt(t.amt / max) * 10;
-    c += `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(rad)}" fill="${cols[i % cols.length]}" style="animation-delay:${Math.min(i * 4, 1400)}ms"/>`;
-  });
-  return `<svg class="shape confetti" viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${c}</svg>`;
+// Generated "cover art" for a merchant.
+function tile(name, size) {
+  const r = rng(hash(name));
+  const letter = (name.match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase();
+  return `<div class="tile" style="width:${size}px;height:${size}px;background:${cssHeat(r1(r() * 100), r1(r() * 100))}"><span style="font-size:${Math.round(size * .5)}px">${esc(letter)}</span></div>`;
 }
 
 /* ---------- Story: slides ---------- */
 const pct = (v, t) => `${Math.round((v / t) * 100)}%`;
 const count = (v, fmt) => `<span data-count="${v}" data-fmt="${fmt}">${fmt === 'money' ? money(0) : 0}</span>`;
-const PERSONA_LOOKS = [
-  { card: C.green, back: [C.orange, C.pink], petals: [C.acid, C.orange] },
-  { card: C.violet, back: [C.pink, C.acid], petals: [C.pink, C.acid], light: true },
-  { card: C.orange, back: [C.violet, C.pink], petals: [C.acid, C.red] },
-  { card: C.blue, back: [C.acid, C.pink], petals: [C.lilac, C.pink], light: true },
-  { card: C.pink, back: [C.green, C.orange], petals: [C.acid, C.violet] },
-];
-const MESH = `radial-gradient(circle at 12% 18%, ${C.pink} 0, transparent 42%), radial-gradient(circle at 92% 8%, ${C.orange} 0, transparent 38%), radial-gradient(circle at 75% 92%, ${C.green} 0, transparent 42%), linear-gradient(160deg, ${C.violet}, ${C.blue})`;
 
 function buildSlides(a) {
-  uid = 0;
   const S = [];
-  const add = (bg, fg, html, cls = '') => S.push({ bg, fg, html, cls });
+  const add = (accent, html, cls = '') => S.push({ accent, html, cls });
+  const art = (seed, kind) => `<div class="art">${aura(seed, kind)}</div>`;
   const top = a.merchants[0];
   const freq = a.frequent[0];
   const [pName, pDesc, pCat] = persona(a);
-  const look = PERSONA_LOOKS[Math.abs(hash(pCat)) % PERSONA_LOOKS.length];
   const catShare = a.cats.find(c => c.name === pCat);
+  const yr = a.year;
 
-  add(C.ink, C.paper, `
-    <div class="art">${tunnel('top')}${tunnel('bottom')}</div>
-    <div class="kicker rise">${a.year}</div>
-    <h2 class="xl rise">Your year<br>in money</h2>
-    <p class="sub rise">Every tap, swipe and auto-renew from ${fmtDate(a.first)} to ${fmtDate(a.last)}.</p>
-    <div class="foot">Tap to begin</div>`);
+  add(T.lime, `${art(yr, 'edges')}
+    <h2 class="rise">Let's open the receipts</h2>
+    <p class="sub rise">Your ${yr}, itemised.</p>`);
 
-  add(C.acid, C.ink, `
-    ${bands(money(a.total))}
-    <div class="label rise">Total spent</div>
-    <div class="big rise">${count(a.total, 'money')}</div>
-    <p class="sub rise">${a.spend.length.toLocaleString()} purchases. <b>${money(a.total / a.days)}</b> a day, every day.</p>`);
+  add(T.lime, `${art(yr + 1, 'map')}
+    <h2 class="rise">You kept the card warm this year</h2>
+    <p class="sub rise">Every tap, counted.</p>`);
+
+  add(T.salmon, `${art(yr + 2, 'corner')}
+    <h2 class="sm rise">Deep breath.</h2>
+    <div class="giant glow rise">${count(a.total, 'money')}</div>
+    <h2 class="rise">spent in ${yr}</h2>
+    <p class="note-under rise">${a.spend.length.toLocaleString()} purchases. That's <b>${money(a.total / a.days)}</b> a day, every day.</p>`);
 
   const maxM = Math.max(...a.months);
-  add(`radial-gradient(90% 60% at 10% 0%, ${C.pink} 0%, transparent 60%), radial-gradient(80% 55% at 100% 100%, ${C.orange} 0%, transparent 60%), linear-gradient(170deg, ${C.violet}, ${C.blue})`, C.paper, `
-    <div class="kicker rise">Month by month</div>
-    <h2 class="rise">${MONTHS_LONG[a.topMonth.i]} ran loudest</h2>
-    <div class="pills rise">${a.months.map((v, i) => `<div><span class="b ${i === a.topMonth.i ? 'hi' : ''}" data-h="${maxM ? (v / maxM) * 100 : 0}"></span><em>${MONTHS[i][0]}</em></div>`).join('')}</div>
-    <p class="sub rise">${money(a.topMonth.v)} in ${MONTHS_LONG[a.topMonth.i]}. Quietest was ${MONTHS_LONG[a.lowMonth.i]} at ${money(a.lowMonth.v)}.</p>`);
+  add(T.peri, `${art(yr + 3, 'ring')}
+    <h2 class="rise">${MONTHS_LONG[a.topMonth.i]} was a lot</h2>
+    <div class="gbars rise">${a.months.map((v, i) => `<div><span class="b ${i === a.topMonth.i ? 'hi' : ''}" data-h="${maxM ? (v / maxM) * 100 : 0}"></span><em>${MONTHS[i][0]}</em></div>`).join('')}</div>
+    <p class="note-under rise"><b>${money(a.topMonth.v)}</b> in ${MONTHS_LONG[a.topMonth.i]}. ${MONTHS_LONG[a.lowMonth.i]} was the quiet one at ${money(a.lowMonth.v)}.</p>`);
 
-  const cols = [C.pink, C.acid, C.orange, C.green, C.lilac, '#3a3a44'];
-  const segs = a.cats.slice(0, 5).map(c => ({ name: c.name, v: c.total }));
-  const rest = a.total - segs.reduce((s, c) => s + c.v, 0);
-  if (rest > 0) segs.push({ name: 'Everything else', v: rest });
-  let acc = 0;
-  const conic = segs.map((s, i) => { const from = acc; acc += (s.v / a.total) * 100; return `${cols[i]} ${r1(from)}% ${r1(acc)}%`; }).join(', ');
-  add(C.ink, C.paper, `
-    <div class="kicker rise">Where it went</div>
-    <div class="donut rise" style="--conic:conic-gradient(${conic})"><div><b>${pct(segs[0].v, a.total)}</b><span>${esc(segs[0].name)}</span></div></div>
-    <ul class="legend rise">${segs.map((s, i) => `<li><i style="background:${cols[i]}"></i><span>${esc(s.name)}</span><b>${money(s.v)}</b></li>`).join('')}</ul>`);
+  const c5 = a.cats.slice(0, 5);
+  const spots = [[30, 32], [72, 38], [22, 78], [50, 80], [78, 80]];
+  const maxC = c5[0].total;
+  add(T.peri, `
+    <h2 class="rise">Where it went</h2>
+    <div class="panel rise">
+      <div class="bubbles">${c5.map((c, i) => { const r = rng(hash(c.name)); const d = Math.round((i < 2 ? 70 : 52) + Math.sqrt(c.total / maxC) * (i < 2 ? 70 : 34)); return `<span class="bubble" style="left:${spots[i][0]}%;top:${spots[i][1]}%;width:${d}px;height:${d}px;background:${cssHeat(r1(r() * 100), r1(r() * 100))};animation-delay:${300 + i * 110}ms"></span>`; }).join('')}</div>
+      <ol class="ranked">${c5.map((c, i) => `<li><span>${i + 1}</span>${esc(c.name)}<em>${pct(c.total, a.total)}</em></li>`).join('')}</ol>
+    </div>`);
 
-  add(`linear-gradient(165deg, ${C.orange}, #ff5a1f)`, C.ink, `
-    <div class="kicker rise">Your top spot</div>
-    <div class="hero rise">${blob(hash(top.name), C.pink, C.violet)}<h2>${esc(top.name)}</h2></div>
-    <p class="sub rise">${money(top.total)} across ${top.count} ${top.count === 1 ? 'visit' : 'visits'}.</p>
-    <ol class="rank rise">${a.merchants.slice(1, 5).map((m, i) => `<li><span class="n">${i + 2}</span><b>${esc(m.name)}</b><span class="amt">${money(m.total)}</span></li>`).join('')}</ol>`);
+  add(T.salmon, `${art(yr + 5, 'corner')}
+    <h2 class="rise">Your top spots</h2>
+    <ol class="chart rise">${a.merchants.slice(0, 5).map((m, i) => `<li><span class="n">${i + 1}</span>${tile(m.name, 96 - i * 9)}<div class="who"><b>${esc(m.name)}</b><span>${money(m.total)} · ${m.count} ${m.count === 1 ? 'visit' : 'visits'}</span></div></li>`).join('')}</ol>`);
 
   if (freq && freq.count >= 5) {
     const every = a.days / freq.count;
-    add(`linear-gradient(180deg, ${C.green}, #0fbf63)`, C.ink, `
-      <div class="kicker rise">Couldn't stay away</div>
-      <div class="dots rise">${'<i></i>'.repeat(Math.min(freq.count, 365))}</div>
-      <div class="big rise">${count(freq.count, 'int')}×</div>
-      <h2 class="rise">${esc(freq.name)}</h2>
-      <p class="sub rise">${every < 1.5 ? 'More than once a day.' : `Once every ${every.toFixed(1)} days.`} ${money(freq.total / freq.count, true)} a visit.</p>`);
+    add(T.lime, `${art(yr + 6, 'pill')}
+      <h2 class="rise">There's one place you just kept going back to</h2>
+      <p class="sub rise">They might know your name by now.</p>`);
+    add(T.cyan, `${art(yr + 7, 'edges')}
+      <div class="dots rise">${'<i></i>'.repeat(Math.min(freq.count, 260))}</div>
+      <div class="giant glow rise">${count(freq.count, 'int')}</div>
+      <h2 class="rise">visits to ${esc(freq.name)}</h2>
+      <p class="note-under rise">${every < 1.5 ? 'More than once a day.' : `About once every ${every.toFixed(1)} days.`} ${money(freq.total / freq.count, true)} a pop.</p>`);
   }
 
-  add(C.ink, C.paper, `
-    <div class="kicker rise">The big one</div>
-    <div class="hero rise">${burst(18, C.acid, C.pink)}<div class="big on-burst">${count(a.biggest.amt, 'money')}</div></div>
+  add(T.salmon, `${art(yr + 8, 'ring')}
+    <h2 class="sm rise">The big one</h2>
+    <div class="giant glow rise">${count(a.biggest.amt, 'money')}</div>
     <h2 class="rise">${esc(a.biggest.merchant)}</h2>
-    <p class="sub rise">${fmtDate(a.biggest.date)}. Your single largest purchase.</p>`);
+    <p class="note-under rise">${fmtDate(a.biggest.date)}. Your single largest purchase.</p>`);
 
   const maxD = Math.max(...a.dows);
   const order = [1, 2, 3, 4, 5, 6, 0];
-  add(`linear-gradient(180deg, ${C.pink} 0%, ${C.orange} 100%)`, C.ink, `
-    <div class="kicker rise">Weekly rhythm</div>
-    <h2 class="rise">${DOWS[a.topDow]}s cost the most</h2>
-    <div class="orbs rise">${order.map(i => `<div><span class="${i === a.topDow ? 'hi' : ''}" style="--s:${r1(Math.sqrt(a.dows[i] / maxD) * 100)}%"></span><em>${DOWS[i].slice(0, 2)}</em></div>`).join('')}</div>
-    <p class="sub rise">Weekends were ${pct(a.weekend, a.total)} of your spending, in 2 days out of 7.</p>`);
+  add(T.lime, `${art(yr + 9, 'edges')}
+    <h2 class="rise">${DOWS[a.topDow]}s hit the hardest</h2>
+    <div class="gbars rise" style="height:160px">${order.map(i => `<div><span class="b ${i === a.topDow ? 'hi' : ''}" data-h="${maxD ? (a.dows[i] / maxD) * 100 : 0}"></span><em>${DOWS[i].slice(0, 3)}</em></div>`).join('')}</div>
+    <p class="note-under rise">Weekends took ${pct(a.weekend, a.total)} of your spending. Two days out of seven.</p>`);
 
   if (a.small.length >= 10) {
-    add(C.paper, C.ink, `
-      <div class="art">${confetti(a.small, 42)}</div>
-      <div class="kicker rise">The small stuff</div>
-      <div class="big rise">${count(a.small.length, 'int')}</div>
+    add(T.peri, `${art(yr + 10, 'map')}
+      <h2 class="sm rise">The small stuff</h2>
+      <div class="giant glow rise">${count(a.small.length, 'int')}</div>
       <h2 class="rise">purchases under $15</h2>
-      <p class="sub rise">None of them felt like anything. Together: <b>${money(a.smallTotal)}</b>.</p>`);
+      <p class="note-under rise">None of them felt like anything. Together: <b>${money(a.smallTotal)}</b>.</p>`);
   }
 
   if (a.subs.length) {
     const yearly = a.subs.reduce((s, x) => s + x.yearly, 0);
-    add(`radial-gradient(80% 50% at 100% 0%, ${C.lilac} 0%, transparent 60%), ${C.blue}`, C.paper, `
-      <div class="kicker rise">On autopilot</div>
-      <h2 class="rise">${a.subs.length} recurring ${a.subs.length === 1 ? 'charge' : 'charges'}</h2>
-      <div class="stack rise"><i style="background:${C.pink}"></i><i style="background:${C.orange}"></i>
-        <div class="front" style="background:${C.acid};color:${C.ink}">
-          <ol class="rank">${a.subs.slice(0, 6).map((s, i) => `<li><span class="n">${i + 1}</span><b>${esc(s.name)}</b><span class="amt">${money(s.monthly, true)}</span></li>`).join('')}</ol>
-        </div></div>
-      <p class="sub rise"><b>${money(yearly)}</b> a year before you buy anything at all.</p>`);
+    add(T.lime, `${art(yr + 11, 'corner')}
+      <h2 class="rise">On autopilot</h2>
+      <div class="glass rise"><ol>${a.subs.slice(0, 6).map((s, i) => `<li><span>${i + 1}</span><b>${esc(s.name)}</b><span>${money(s.monthly, true)}</span></li>`).join('')}</ol></div>
+      <p class="note-under rise"><b>${money(yearly)}</b> a year before you buy a single thing.</p>`);
   }
 
-  add(`radial-gradient(circle at 50% 46%, #ff4a2a 0%, ${C.red} 22%, ${C.violet} 62%, #12032b 100%)`, C.paper, `
-    <div class="art">${rings(9, 'rgba(255,255,255,.22)')}</div>
-    <div class="kicker rise">Biggest day</div>
+  add(T.salmon, `${art(yr + 12, 'edges')}
+    <h2 class="sm rise">Your biggest day</h2>
+    <div class="giant glow rise">${count(a.bigDay.total, 'money')}</div>
     <h2 class="rise">${fmtDate(a.bigDay.date)}</h2>
-    <div class="big rise">${count(a.bigDay.total, 'money')}</div>
-    <p class="sub rise">${a.bigDay.count} ${a.bigDay.count === 1 ? 'purchase' : 'purchases'} in one ${DOWS[a.bigDay.date.getDay()]}.</p>`);
+    <p class="note-under rise">${a.bigDay.count} ${a.bigDay.count === 1 ? 'purchase' : 'purchases'} in one ${DOWS[a.bigDay.date.getDay()]}.</p>`);
 
   if (a.saved > 0) {
-    add(`linear-gradient(160deg, ${C.green}, ${C.acid})`, C.ink, `
-      <div class="art">${blob(11, C.acid, C.green, 'corner')}</div>
-      <div class="kicker rise">Meanwhile</div>
-      <p class="sub rise">You also moved</p>
-      <div class="big rise">${count(a.saved, 'money')}</div>
-      <h2 class="rise">into savings &amp; investments</h2>`);
+    add(T.lime, `${art(yr + 13, 'ring')}
+      <h2 class="sm rise">Plot twist</h2>
+      <div class="giant glow rise">${count(a.saved, 'money')}</div>
+      <h2 class="rise">moved into savings</h2>`);
   }
 
-  add(C.acid, C.ink, `
-    <div class="kicker rise">Your spending personality</div>
-    <div class="stack persona rise"><i style="background:${look.back[0]}"></i><i style="background:${look.back[1]}"></i>
-      <div class="front" style="background:${look.card};color:${look.light ? C.paper : C.ink}">
-        <div class="bloom">${flower(6 + (Math.abs(hash(pName)) % 4), ...look.petals)}${sparkles(hash(pName), look.light ? C.acid : C.paper)}</div>
-        <h3>${esc(pName)}</h3>
-        <p>${esc(pDesc)}</p>
-        <span class="chip">${esc(pCat)} · ${catShare ? pct(catShare.total, a.total) : ''}</span>
-      </div></div>`);
+  add(T.lime, `${art(yr + 14, 'pill')}
+    <h2 class="rise">We worked out your spending personality</h2>
+    <p class="sub rise">No refunds.</p>`);
 
-  add(C.ink, C.paper, `
-    <div class="card rise" style="background:${MESH}">
-      ${flower(8, C.acid, C.orange, 'mini')}
-      <div class="top">SPENT<span>${a.year}</span></div>
+  add(T.lime, `
+    <h2 class="sm rise">Your spending personality</h2>
+    <div class="pcard rise">${aura(Math.abs(hash(pName)), 'edges', 'none')}
+      <h3 class="glow">${esc(pName)}</h3>
+      <p>${esc(pDesc)}</p>
+      <span class="chip">${esc(pCat)}${catShare ? ` · ${pct(catShare.total, a.total)}` : ''}</span>
+    </div>`);
+
+  add(T.lime, `
+    <div class="scard rise">${aura(yr + 15, 'corner', 'none')}
+      <div class="head">SPENT ${yr}</div>
       <div class="grid">
-        <div class="wide"><div class="k">Total spent</div><div class="v xl">${money(a.total)}</div></div>
+        <div class="wide-cell"><div class="k">Total spent</div><div class="v xl">${money(a.total)}</div></div>
         <div><div class="k">Purchases</div><div class="v">${a.spend.length.toLocaleString()}</div></div>
         <div><div class="k">Per day</div><div class="v">${money(a.total / a.days)}</div></div>
         <div><div class="k">Top category</div><div class="v">${esc(a.cats[0].name)}</div></div>
         <div><div class="k">Loudest month</div><div class="v">${MONTHS_LONG[a.topMonth.i]}</div></div>
-        <div class="wide"><div class="k">Top spots</div><ol>${a.merchants.slice(0, 5).map(m => `<li>${esc(m.name)}</li>`).join('')}</ol></div>
-        <div class="wide"><div class="k">Personality</div><div class="v">${esc(pName)}</div></div>
+        <div class="wide-cell"><div class="k">Top spots</div><ol>${a.merchants.slice(0, 5).map(m => `<li>${esc(m.name)}</li>`).join('')}</ol></div>
+        <div class="wide-cell"><div class="k">Personality</div><div class="v" style="color:${T.lime}">${esc(pName)}</div></div>
       </div>
     </div>
     <div class="row-actions rise">
-      <button class="btn" data-act="save">Save image</button>
+      <button class="btn" data-act="save">Share your year</button>
       <button class="btn btn--ghost" data-act="restart">Replay</button>
-      <button class="btn btn--ghost" data-act="close">Done</button>
     </div>`, 'summary');
 
   return S;
@@ -689,7 +628,7 @@ function openStory(a) {
   story.a = a;
   story.slides = buildSlides(a);
   $('#slides').innerHTML = story.slides.map((s, i) => `<section class="slide ${s.cls}" data-i="${i}" hidden>${s.html}</section>`).join('');
-  $('#bars').innerHTML = story.slides.map(() => '<i></i>').join('');
+  $('#pillText').textContent = `SPENT ${a.year}`;
   $('#story').hidden = false;
   document.body.style.overflow = 'hidden';
   show(0);
@@ -701,31 +640,32 @@ function closeStory() {
 function show(i) {
   story.i = Math.max(0, Math.min(story.slides.length - 1, i));
   const s = story.slides[story.i];
-  const stage = $('#stage');
-  stage.style.background = s.bg;
-  stage.style.color = s.fg;
+  $('#stage').style.color = s.accent;
+  $('#back').disabled = story.i === 0;
+  $('#nextWrap').hidden = story.i === story.slides.length - 1;
   document.querySelectorAll('.slide').forEach(el => {
     const on = +el.dataset.i === story.i;
     el.hidden = !on;
     el.classList.remove('live');
     if (on) {
-      el.querySelectorAll('.rise').forEach((r, k) => (r.style.animationDelay = `${k * 130}ms`));
+      el.querySelectorAll('.rise').forEach((r, k) => (r.style.animationDelay = `${150 + k * 170}ms`));
       void el.offsetWidth;
       el.classList.add('live');
       animate(el);
     }
   });
-  document.querySelectorAll('#bars i').forEach((b, j) => b.classList.toggle('on', j <= story.i));
 }
 function animate(el) {
-  el.querySelectorAll('[data-h]').forEach(b => { b.style.height = '0'; setTimeout(() => (b.style.height = Math.max(4, +b.dataset.h) + '%'), 300); });
-  el.querySelectorAll('.dots i').forEach((d, k) => (d.style.animationDelay = `${300 + Math.min(k * 9, 1600)}ms`));
+  el.querySelectorAll('[data-h]').forEach(b => { b.style.height = '0'; setTimeout(() => (b.style.height = Math.max(4, +b.dataset.h) + '%'), 450); });
+  el.querySelectorAll('.dots i').forEach((d, k) => (d.style.animationDelay = `${400 + Math.min(k * 9, 1500)}ms`));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.querySelectorAll('[data-count]').forEach(n => {
-    const to = +n.dataset.count, fmt = n.dataset.fmt, t0 = performance.now(), dur = 1400;
+    const to = +n.dataset.count, fmt = n.dataset.fmt, dur = 1500;
     const out = v => (n.textContent = fmt === 'money' ? money(v) : Math.round(v).toLocaleString());
+    let t0 = null;
     const step = now => {
-      const p = reduce ? 1 : Math.min(1, (now - t0) / dur);
+      if (t0 === null) t0 = now + 350;
+      const p = reduce ? 1 : Math.max(0, Math.min(1, (now - t0) / dur));
       out(to * (1 - Math.pow(1 - p, 3)));
       if (p < 1 && story.i === +el.dataset.i) requestAnimationFrame(step); else out(to);
     };
@@ -738,83 +678,79 @@ $('#stage').addEventListener('click', e => {
   if (act) {
     if (act.dataset.act === 'save') saveImage(story.a);
     if (act.dataset.act === 'restart') show(0);
-    if (act.dataset.act === 'close') closeStory();
     return;
   }
   if (e.target.closest('#close')) return closeStory();
+  if (e.target.closest('#back')) return show(story.i - 1);
+  if (e.target.closest('#next')) return show(story.i + 1);
+  if (e.target.closest('.chrome, .next-wrap')) return;
   if (story.slides[story.i].cls === 'summary') return;
   const r = $('#stage').getBoundingClientRect();
   show(e.clientX - r.left < r.width * .3 ? story.i - 1 : story.i + 1);
 });
 document.addEventListener('keydown', e => {
   if ($('#story').hidden) return;
-  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(story.i + 1); }
-  if (e.key === 'ArrowLeft') show(story.i - 1);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); show(story.i + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') show(story.i - 1);
   if (e.key === 'Escape') closeStory();
 });
 
 /* ---------- Shareable image ---------- */
 async function saveImage(a) {
-  const D = '"Bricolage Grotesque", system-ui, sans-serif', M = '"Space Mono", ui-monospace, monospace';
-  await Promise.all([document.fonts.load(`800 100px ${D}`), document.fonts.load(`700 30px ${M}`)]).catch(() => {});
   const W = 1080, H = 1920, P = 96;
+  const D = 'Archivo, "Arial Black", sans-serif', B = 'Figtree, system-ui, sans-serif';
+  await Promise.all([document.fonts.load(`900 100px Archivo`), document.fonts.load(`600 30px Figtree`)]).catch(() => {});
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
   const [pName] = persona(a);
 
-  // Mesh background
-  const lg = x.createLinearGradient(0, 0, W * .6, H);
-  lg.addColorStop(0, C.violet); lg.addColorStop(1, C.blue);
-  x.fillStyle = lg; x.fillRect(0, 0, W, H);
-  const glow = (cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, W, H); };
-  glow(120, 300, 820, C.pink); glow(1000, 120, 700, C.orange); glow(820, 1800, 900, C.green);
-
-  // Bloom
-  const bloom = (cx, cy, R, n, c1, c2) => {
-    const ring = (dist, rx, ry, off, rad) => {
-      for (let i = 0; i < n; i++) {
-        x.save(); x.translate(cx, cy); x.rotate(((i * 360) / n + off) * Math.PI / 180);
-        const g = x.createRadialGradient(0, 0, 0, 0, 0, rad); g.addColorStop(.15, c2); g.addColorStop(.8, c1);
-        x.fillStyle = g; x.beginPath(); x.ellipse(0, -dist, rx, ry, 0, 0, Math.PI * 2); x.fill(); x.restore();
-      }
-    };
-    ring(R * .49, R * (1.5 / n + .06), R * .47, 0, R * .96);
-    ring(R * .24, R * (.75 / n + .04), R * .24, 180 / n, R * .48);
+  x.fillStyle = T.ink; x.fillRect(0, 0, W, H);
+  const heat = (cx, cy, rx, ry, rot) => {
+    x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(rx / ry, 1);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, ry);
+    HEAT.forEach(([o, col, al = 1]) => g.addColorStop(o, al === 1 ? col : col + '00'));
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, ry, 0, Math.PI * 2); x.fill(); x.restore();
   };
-  bloom(1010, 110, 330, 8, C.acid, C.orange);
+  if ('filter' in x) x.filter = 'blur(30px)';
+  heat(900, 40, 820, 520, -.25);
+  heat(160, 1900, 880, 560, -.2);
+  x.filter = 'none';
 
-  // Grain
   const n = document.createElement('canvas'); n.width = n.height = 256;
   const nx = n.getContext('2d'), img = nx.createImageData(256, 256);
-  for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 34; }
+  for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 30; }
   nx.putImageData(img, 0, 0);
   x.fillStyle = x.createPattern(n, 'repeat'); x.fillRect(0, 0, W, H);
 
-  x.fillStyle = C.paper;
-  const fit = (t, size, maxW, w = 800) => { let s = size; do { x.font = `${w} ${s}px ${D}`; s -= 4; } while (x.measureText(t).width > maxW && s > 28); };
-  const label = (t, px, y) => { x.font = `700 28px ${M}`; x.globalAlpha = .85; x.fillText(t.toUpperCase(), px, y); x.globalAlpha = 1; };
+  if ('fontStretch' in x) x.fontStretch = 'ultra-expanded';
+  const fit = (t, size, maxW, w = 800) => { let s = size; do { x.font = `${w} ${s}px ${D}`; s -= 3; } while (x.measureText(t).width > maxW && s > 26); };
+  const label = (t, px, y) => { x.font = `600 32px ${B}`; x.globalAlpha = .8; x.fillStyle = T.paper; x.fillText(t, px, y); x.globalAlpha = 1; };
 
-  fit('SPENT', 210, 700); x.fillText('SPENT', P - 8, 330);
-  x.font = `700 40px ${M}`; x.fillText(String(a.year), P, 400);
+  x.fillStyle = T.lime; x.shadowColor = 'rgba(205,245,100,.45)'; x.shadowBlur = 40;
+  fit(`SPENT ${a.year}`, 120, W - P * 2, 900); x.fillText(`SPENT ${a.year}`, P, 470);
+  x.shadowBlur = 0;
 
-  label('Total spent', P, 600);
-  fit(money(a.total), 190, W - P * 2); x.fillText(money(a.total), P, 770);
+  label('Total spent', P, 620);
+  x.fillStyle = T.salmon; x.shadowColor = 'rgba(247,149,138,.45)'; x.shadowBlur = 50;
+  fit(money(a.total), 170, W - P * 2, 900); x.fillText(money(a.total), P, 790);
+  x.shadowBlur = 0;
 
-  const col = (k, v, cx, y) => { label(k, cx, y); fit(v, 66, 420); x.fillText(v, cx, y + 76); };
-  col('Purchases', a.spend.length.toLocaleString(), P, 890);
-  col('Per day', money(a.total / a.days), W / 2 + 20, 890);
-  col('Top category', a.cats[0].name, P, 1060);
-  col('Loudest month', MONTHS_LONG[a.topMonth.i], W / 2 + 20, 1060);
+  const col = (k, v, cx, y) => { label(k, cx, y); x.fillStyle = T.paper; fit(v, 58, 420); x.fillText(v, cx, y + 70); };
+  col('Purchases', a.spend.length.toLocaleString(), P, 910);
+  col('Per day', money(a.total / a.days), W / 2 + 10, 910);
+  col('Top category', a.cats[0].name, P, 1070);
+  col('Loudest month', MONTHS_LONG[a.topMonth.i], W / 2 + 10, 1070);
 
   label('Top spots', P, 1230);
   a.merchants.slice(0, 5).forEach((m, i) => {
-    x.font = `700 40px ${M}`; x.fillText(String(i + 1), P, 1300 + i * 66);
-    fit(m.name, 54, W - P * 2 - 70, 700); x.fillText(m.name, P + 56, 1302 + i * 66);
+    x.fillStyle = T.paper;
+    x.font = `400 44px ${B}`; x.fillText(String(i + 1), P, 1300 + i * 64);
+    fit(m.name, 48, W - P * 2 - 70, 800); x.fillText(m.name, P + 56, 1300 + i * 64);
   });
 
   label('Spending personality', P, 1680);
-  fit(pName, 100, W - P * 2); x.fillText(pName, P, 1790);
+  x.fillStyle = T.lime; fit(pName, 84, W - P * 2, 900); x.fillText(pName, P, 1775);
 
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const file = new File([blob], `spent-${a.year}.png`, { type: 'image/png' });
@@ -828,7 +764,8 @@ async function saveImage(a) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// ?demo opens the story straight away with generated data.
+/* ---------- Boot ---------- */
+document.body.insertAdjacentHTML('afterbegin', `<div class="page-aura" aria-hidden="true">${aura(7, 'edges')}</div>`);
 if (new URLSearchParams(location.search).has('demo')) {
   $('#demo').click();
   const a = analyse(allTxns(), +$('#year').value);
