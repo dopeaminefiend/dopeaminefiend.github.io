@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SPENT — Your Year in Money</title>
+<meta name="description" content="Drop in your bank CSV exports and get your year in spending as a story. Runs entirely in your browser. Nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0a0a0a;
+  --cream: #f0ece4;
+  --red: #e8232a;
+  --blue: #2433ff;
+  --acid: #d4ff3a;
+  --pink: #ff9eb5;
+  --grey: #8a8780;
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --mono: 'Courier Prime', 'Courier New', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--black);
+  color: var(--cream);
+  font-family: var(--mono);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ---------- Upload screen ---------- */
+.intro {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(32px, 8vw, 80px) 16px 64px;
+}
+.wordmark {
+  font-family: var(--display);
+  font-size: clamp(5rem, 22vw, 11rem);
+  line-height: .85;
+  letter-spacing: -.01em;
+  color: var(--red);
+}
+.lede { font-size: 1.05rem; margin: 20px 0 36px; max-width: 46ch; line-height: 1.5; }
+.drop {
+  display: block;
+  border: 2px dashed var(--grey);
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.drop:hover, .drop.over { border-color: var(--red); background: rgba(232,35,42,.06); }
+.drop strong { display: block; font-family: var(--display); font-size: 1.8rem; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 6px; }
+.drop span { color: var(--grey); font-size: .85rem; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.row-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+.btn {
+  display: inline-block;
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-size: 1.1rem;
+  letter-spacing: .03em;
+  padding: 14px 24px;
+  background: var(--red);
+  color: var(--cream);
+  transition: transform .1s, background .15s;
+}
+.btn:hover { background: #ff3038; }
+.btn:active { transform: scale(.97); }
+.btn--ghost { background: transparent; border: 1px solid var(--grey); }
+.btn--ghost:hover { background: rgba(240,236,228,.08); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.note { color: var(--grey); font-size: .8rem; line-height: 1.6; margin-top: 28px; }
+.note b { color: var(--cream); font-weight: 700; }
+details { margin-top: 28px; border-top: 1px solid #2a2a2a; padding-top: 16px; font-size: .85rem; line-height: 1.6; }
+summary { cursor: pointer; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; }
+details ul { margin: 12px 0 0 18px; color: #c9c5bd; }
+details li { margin-bottom: 6px; }
+
+.files { margin-top: 28px; }
+.file {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #2a2a2a;
+  font-size: .85rem;
+}
+.file .name { font-weight: 700; word-break: break-all; }
+.file .meta { color: var(--grey); grid-column: 1 / -1; }
+.file .err { color: var(--red); grid-column: 1 / -1; }
+.file label { display: flex; gap: 6px; align-items: center; color: var(--grey); white-space: nowrap; cursor: pointer; }
+.file button { color: var(--grey); text-decoration: underline; font-size: .8rem; }
+.config { margin-top: 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.config select {
+  font: inherit; background: var(--black); color: var(--cream);
+  border: 1px solid var(--grey); padding: 10px 12px;
+}
+.preview { color: var(--grey); font-size: .85rem; margin-top: 12px; }
+
+/* ---------- Story ---------- */
+.story {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #000;
+  z-index: 10;
+}
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 480px;
+  max-height: 900px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 520px) and (min-height: 700px) {
+  .stage { height: min(92vh, 900px); width: min(92vh * 9 / 16, 480px); border-radius: 14px; }
+}
+.bars {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; gap: 4px;
+  padding: max(12px, env(safe-area-inset-top)) 12px 0;
+  z-index: 5;
+}
+.bars i { flex: 1; height: 3px; background: currentColor; opacity: .25; border-radius: 2px; }
+.bars i.on { opacity: .95; }
+.close {
+  position: absolute; top: max(22px, calc(env(safe-area-inset-top) + 10px)); right: 12px;
+  z-index: 6; font-size: 1.6rem; line-height: 1; padding: 4px 8px; opacity: .8;
+}
+.slide {
+  position: absolute; inset: 0;
+  padding: 72px 24px 40px;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  transition: background .35s;
+}
+.slide .kicker {
+  font-size: .8rem; text-transform: uppercase; letter-spacing: .14em; font-weight: 700;
+  margin-bottom: 14px; opacity: .85;
+}
+.slide h2 {
+  font-family: var(--display); font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  line-height: .95; letter-spacing: -.005em;
+}
+.slide .huge {
+  font-family: var(--display);
+  font-size: clamp(3.6rem, 19vw, 6.2rem);
+  line-height: .9;
+  letter-spacing: -.01em;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.slide p.sub { font-size: 1rem; line-height: 1.45; margin-top: 18px; max-width: 34ch; }
+.slide .foot { position: absolute; bottom: 24px; left: 24px; right: 24px; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+
+.rise { opacity: 0; transform: translateY(18px); }
+.slide.live .rise { animation: rise .55s cubic-bezier(.2,.8,.2,1) forwards; }
+.slide.live .rise:nth-child(2) { animation-delay: .12s; }
+.slide.live .rise:nth-child(3) { animation-delay: .3s; }
+.slide.live .rise:nth-child(4) { animation-delay: .5s; }
+.slide.live .rise:nth-child(5) { animation-delay: .7s; }
+.slide.live .rise:nth-child(6) { animation-delay: .9s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* ranked list */
+.rank { margin-top: 22px; }
+.rank li {
+  list-style: none;
+  display: grid; grid-template-columns: 2ch 1fr auto; gap: 10px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid currentColor;
+  border-color: rgba(127,127,127,.35);
+  font-size: .95rem;
+}
+.rank li b { font-family: var(--display); font-weight: 400; font-size: 1.35rem; text-transform: uppercase; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank li .n { font-weight: 700; }
+.rank li .amt { text-align: right; white-space: nowrap; }
+
+/* bar charts */
+.vbars { display: flex; align-items: flex-end; gap: 5px; height: 200px; margin-top: 26px; }
+.vbars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.vbars span.b { width: 100%; background: currentColor; opacity: .35; height: 0; transition: height .8s cubic-bezier(.2,.8,.2,1); border-radius: 2px 2px 0 0; }
+.vbars span.b.hi { opacity: 1; }
+.vbars em { font-style: normal; font-size: .65rem; letter-spacing: .05em; }
+.hbars { margin-top: 24px; display: grid; gap: 14px; }
+.hbars .lbl { display: flex; justify-content: space-between; font-size: .85rem; margin-bottom: 5px; }
+.hbars .lbl b { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.25rem; letter-spacing: .01em; }
+.hbars .track { height: 12px; background: rgba(127,127,127,.25); }
+.hbars .fill { height: 100%; width: 0; background: currentColor; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+
+/* summary */
+.summary { justify-content: flex-start; padding-top: 64px; overflow-y: auto; }
+.card {
+  background: var(--red); color: var(--cream);
+  padding: 22px 20px;
+  display: grid; gap: 14px;
+}
+.card .top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--display); font-size: 2.2rem; line-height: 1; }
+.card .top span { font-size: 1.2rem; opacity: .85; }
+.card .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.card .k { font-size: .65rem; text-transform: uppercase; letter-spacing: .14em; opacity: .85; }
+.card .v { font-family: var(--display); font-size: 1.45rem; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
+.card .wide { grid-column: 1 / -1; }
+.card ol { list-style: none; counter-reset: c; font-size: .9rem; }
+.card ol li { counter-increment: c; display: flex; gap: 8px; padding: 2px 0; }
+.card ol li::before { content: counter(c); font-weight: 700; width: 1.2ch; }
+.summary .row-actions { margin-top: 18px; }
+.summary .btn { font-size: 1rem; padding: 12px 18px; }
+.summary .btn--ghost { border-color: currentColor; }
+</style>
+</head>
+<body>
+
+<main class="intro" id="intro">
+  <h1 class="wordmark">SPENT.</h1>
+  <p class="lede">Your year in money, told like a story. Export your transactions from your bank as CSV, drop them here, and tap through where it all went.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".csv,text/csv,.txt" multiple>
+    <strong>Drop CSV files</strong>
+    <span>or click to choose. Add chequing and credit cards together.</span>
+  </label>
+
+  <div class="row-actions">
+    <button class="btn btn--ghost" id="demo" type="button">Try with sample data</button>
+  </div>
+
+  <div class="files" id="files" hidden></div>
+
+  <div id="ready" hidden>
+    <div class="config">
+      <label for="year">Year</label>
+      <select id="year"></select>
+      <button class="btn" id="go" type="button">Unwrap my year</button>
+    </div>
+    <p class="preview" id="preview"></p>
+  </div>
+
+  <p class="note"><b>Nothing leaves this page.</b> Files are read and analysed inside your browser. No server, no tracking, no storage. Close the tab and it's gone.</p>
+
+  <details>
+    <summary>How to export your transactions</summary>
+    <ul>
+      <li><b>RBC:</b> Online Banking → Download Transactions → Comma Separated Values (.csv).</li>
+      <li><b>TD:</b> EasyWeb → account → Download → Spreadsheet (.csv). Max ~18 months per download.</li>
+      <li><b>Scotiabank:</b> Account → Download transactions → CSV.</li>
+      <li><b>CIBC:</b> Account → Download transactions → Spreadsheet (CSV).</li>
+      <li><b>BMO:</b> Account → Download transactions → CSV.</li>
+      <li><b>Other banks:</b> any CSV with a date, a description, and either an amount column or separate debit/credit columns should work.</li>
+      <li>If spending and deposits come out reversed, tick <b>flip</b> next to that file.</li>
+    </ul>
+  </details>
+</main>
+
+<div class="story" id="story" hidden>
+  <div class="stage" id="stage">
+    <div class="bars" id="bars"></div>
+    <button class="close" id="close" aria-label="Close story">×</button>
+    <div id="slides"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =============================================================
+   SPENT — client-side bank CSV → year-in-spending story
+   ============================================================= */
+
+const $ = s => document.querySelector(s);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOWS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const money = (v, cents) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: cents ? 2 : 0, minimumFractionDigits: cents ? 2 : 0 }).format(v);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = d => `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const firstLine = text.split(/\r?\n/, 1)[0];
+  const count = ch => firstLine.split(ch).length - 1;
+  const delim = count(';') > count(',') ? ';' : count('\t') > count(',') ? '\t' : ',';
+  const rows = [];
+  let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(f); rows.push(row); row = []; f = '';
+    } else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
+}
+
+function num(s) {
+  if (s == null) return NaN;
+  s = String(s).trim();
+  if (!s || !/\d/.test(s)) return NaN;
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (/-\s*$/.test(s)) { neg = true; s = s.replace(/-\s*$/, ''); }
+  if (/^\s*-/.test(s) || /^[^\d]*-/.test(s)) neg = true;
+  s = s.replace(/[^\d.,]/g, '');
+  if (/,\d{1,2}$/.test(s) && !/\.\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const v = parseFloat(s);
+  if (isNaN(v)) return NaN;
+  return neg ? -v : v;
+}
+
+/* ---------- Dates ---------- */
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const yr = s => { s = +s; return s < 100 ? 2000 + s : s; };
+function dateParts(s) {
+  s = (s || '').trim();
+  let m;
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/))) return { y: +m[1], mo: +m[2], d: +m[3], fixed: true };
+  if ((m = s.match(/^(\d{4})(\d{2})(\d{2})$/))) return { y: +m[1], mo: +m[2], d: +m[3], fixed: true };
+  if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/))) return { y: yr(m[3]), a: +m[1], b: +m[2], fixed: false };
+  if ((m = s.match(/^(\d{1,2})[ \-]([A-Za-z]{3})[A-Za-z]*\.?[ \-,]+(\d{2,4})\b/)) && MON[m[2].toLowerCase()]) return { y: yr(m[3]), mo: MON[m[2].toLowerCase()], d: +m[1], fixed: true };
+  if ((m = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?[ \-](\d{1,2}),?[ \-](\d{2,4})\b/)) && MON[m[1].toLowerCase()]) return { y: yr(m[3]), mo: MON[m[1].toLowerCase()], d: +m[2], fixed: true };
+  return null;
+}
+function makeDateParser(samples) {
+  // Ambiguous a/b/yyyy: day-first if any first part exceeds 12, otherwise month-first (Canadian/US banks).
+  const dmy = samples.some(s => { const p = dateParts(s); return p && !p.fixed && p.a > 12; });
+  return s => {
+    const p = dateParts(s);
+    if (!p) return null;
+    const mo = p.fixed ? p.mo : dmy ? p.b : p.a;
+    const d = p.fixed ? p.d : dmy ? p.a : p.b;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || p.y < 1990 || p.y > 2100) return null;
+    return new Date(p.y, mo - 1, d);
+  };
+}
+
+/* ---------- Column detection ---------- */
+function detect(rows) {
+  const isDate = s => !!dateParts(s);
+  const isNum = s => !isNaN(num(s)) && !isDate(s) && /^[\s$€£\-+(]*[\d.,]+\s*[)\-]?\s*(CR|DR)?$/i.test(s.replace(/[A-Z]{3}\s*$/, ''));
+  let hIdx = -1;
+  for (let i = 0; i < Math.min(20, rows.length); i++) {
+    const r = rows[i];
+    if (r.some(c => /date/i.test(c)) && !r.some(isDate)) { hIdx = i; break; }
+  }
+  const data = rows.slice(hIdx + 1).filter(r => r.some(isDate));
+  const ncol = Math.max(0, ...data.slice(0, 100).map(r => r.length));
+  const s = { date: -1, desc: [], amount: -1, debit: -1, credit: -1 };
+
+  if (hIdx >= 0) {
+    const h = rows[hIdx].map(c => c.toLowerCase());
+    const find = (re, ex) => h.findIndex(c => re.test(c) && !(ex && ex.test(c)));
+    s.date = find(/trans.*date|^date$/);
+    if (s.date < 0) s.date = find(/date/, /post/);
+    if (s.date < 0) s.date = find(/date/);
+    s.desc = h.map((c, i) => /desc|merchant|payee|name|memo|detail|narrat|particular|transaction$|^transaction |reference/.test(c) && !/date|account|amount|type|number/.test(c) ? i : -1).filter(i => i >= 0);
+    s.debit = find(/debit|withdraw|money out|paid out|outflow/, /credit/);
+    s.credit = find(/credit|deposit|money in|paid in|inflow/, /card|debit/);
+    s.amount = find(/amount|^cad|value/, /usd|balance/);
+    if (s.debit >= 0 && s.credit < 0) { s.amount = s.amount >= 0 && s.amount !== s.debit ? s.amount : -1; if (s.amount >= 0) s.debit = -1; }
+    if (s.debit >= 0) s.amount = -1;
+  }
+
+  const stats = [...Array(ncol)].map((_, i) => {
+    const vals = data.slice(0, 300).map(r => r[i] ?? '');
+    const ne = vals.filter(v => v !== '');
+    const n = ne.length || 1;
+    return { i, date: ne.filter(isDate).length / n, num: ne.filter(isNum).length / n, fill: ne.length / (vals.length || 1), len: ne.reduce((a, v) => a + v.length, 0) / n };
+  });
+  if (s.date < 0) { const c = stats.filter(c => c.date > .8).sort((a, b) => b.date - a.date)[0]; if (c) s.date = c.i; }
+  if (!s.desc.length) {
+    const c = stats.filter(c => c.i !== s.date && c.num < .5 && c.date < .5 && c.fill > .5).sort((a, b) => b.len - a.len)[0];
+    if (c) s.desc = [c.i];
+  }
+  if (s.amount < 0 && s.debit < 0) {
+    const nums = stats.filter(c => c.i !== s.date && !s.desc.includes(c.i) && c.num > .8);
+    if (nums.length >= 2 && nums[0].fill < .98 && nums[1].fill < .98 && nums[0].fill + nums[1].fill > .9) { s.debit = nums[0].i; s.credit = nums[1].i; }
+    else if (nums.length) s.amount = nums[0].i;
+  }
+  return { s, data, header: hIdx >= 0 };
+}
+
+function ingest(name, text) {
+  const rows = parseCSV(text);
+  const { s, data } = detect(rows);
+  if (s.date < 0) throw new Error('No date column found.');
+  if (!s.desc.length) throw new Error('No description column found.');
+  if (s.amount < 0 && s.debit < 0) throw new Error('No amount column found.');
+  const pd = makeDateParser(data.slice(0, 400).map(r => r[s.date] || ''));
+  const txns = [];
+  for (const r of data) {
+    const date = pd(r[s.date] || '');
+    if (!date) continue;
+    const desc = s.desc.map(i => r[i] || '').filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    let raw;
+    if (s.debit >= 0) {
+      const de = num(r[s.debit]), cr = s.credit >= 0 ? num(r[s.credit]) : NaN;
+      raw = !isNaN(de) && de !== 0 ? Math.abs(de) : !isNaN(cr) && cr !== 0 ? -Math.abs(cr) : NaN;
+    } else raw = num(r[s.amount]);
+    if (isNaN(raw) || raw === 0) continue;
+    txns.push({ date, desc, raw });
+  }
+  if (!txns.length) throw new Error('No transactions could be read.');
+  // Signed single-column exports: whichever sign is more common is spending.
+  let flip = false;
+  if (s.debit < 0) {
+    const neg = txns.filter(t => t.raw < 0).length;
+    flip = neg > txns.length - neg;
+  }
+  return { name, txns, flip, mode: s.debit >= 0 ? 'debit / credit columns' : 'single amount column' };
+}
+
+/* ---------- Categories & merchants ---------- */
+const RULES = [
+  ['Transfers', /PAYMENT.{0,12}THANK|PAYMENT RECEIVED|PAIEMENT|AUTOPAY|AUTO PAY|TFR-(TO|FR)|TRANSFER (TO|FROM)|INTERNET TRANSFER|ONLINE TRANSFER|CREDIT CARD PAYMENT|(VISA|MASTERCARD|\bMC\b|AMEX|CARD) PA?YME?NT|\bPYMT\b|MB-CREDIT CARD|ONLINE BANKING PAYMENT.*(VISA|MASTERCARD|AMEX)|SAVINGS TRANSFER|\bTFR\b(?!.*E-?TFR)/],
+  ['Savings', /WEALTHSIMPLE|QUESTRADE|\bTFSA\b|\bRRSP\b|\bFHSA\b|\bRESP\b|INVESTMENT|BROKERAGE|ROBINHOOD|VANGUARD|MUTUAL FUND/],
+  ['Income', /PAYROLL|DIRECT DEP|SALARY|\bPAY\b.*DEPOSIT|CRA\b|GST CREDIT|CANADA CHILD|EI CANADA|TAX REFUND/],
+  ['Delivery', /UBER ?EATS|DOORDASH|SKIP ?THE ?DISHES|SKIPTHEDISHES|GRUBHUB|INSTACART|FOODORA|DELIVEROO|JUST ?EAT|FANTUAN/],
+  ['Coffee', /STARBUCKS|TIM HORTON|BALZAC|SECOND CUP|PILOT COFFEE|DINEEN|COFFEE|\bCAFE|CAFÉ|ESPRESSO|DUNKIN|BLUE BOTTLE|\bPRET\b|BREKA|DAVIDSTEA|BUBBLE TEA|CHATIME|COCO FRESH/],
+  ['Groceries', /LOBLAW|NO ?FRILLS|SOBEYS|\bMETRO\b|FRESHCO|FOOD BASICS|FARM BOY|LONGO|WHOLE ?FOODS|\bT ?& ?T\b|SUPERSTORE|COSTCO|YOUR INDEPENDENT|ZEHRS|FORTINOS|SAFEWAY|TRADER JOE|KROGER|GROCER|SUPERMARKET|ALDI|TESCO|SAINSBURY|GALLERIA|NATIONS FRESH|ADONIS|PUSATERI|SUMMERHILL MARKET|BULK BARN/],
+  ['Transport', /PRESTO|\bTTC\b|GO ?TRANSIT|UP EXPRESS|\bUBER\b|\bLYFT\b|BIKE ?SHARE|GREEN ?P\b|IMPARK|PARKING|\bTRANSIT\b|METROLINX|407 ETR|TAXI|COMMUNAUTO|ZIPCAR|EVO CAR|\bOPUS\b|COMPASS/],
+  ['Fuel', /PETRO|\bESSO\b|\bSHELL\b|PIONEER|ULTRAMAR|HUSKY|CHEVRON|CIRCLE K|\bGAS BAR\b|\bFUEL\b|MOBIL\b/],
+  ['Subscriptions', /SPOTIFY|NETFLIX|DISNEY|CRAVE|PRIME VIDEO|AMAZON PRIME|AMZN PRIME|APPLE\.COM|APPLE MUSIC|ICLOUD|YOUTUBE|GOOGLE ?\*|GOOGLE STORAGE|GOOGLE ONE|PATREON|SUBSTACK|ADOBE|DROPBOX|CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|NOTION|AUDIBLE|\bHBO|PARAMOUNT|\bGYM\b|GOODLIFE|FIT4LESS|EQUINOX|PELOTON|CLASSPASS|DUOLINGO|NYTIMES|GLOBE ?AND ?MAIL|TORONTO STAR|MICROSOFT|XBOX GAME PASS|PLAYSTATION PLUS|NINTENDO ONLINE|TWITCH|\bMUBI\b|TIDAL|SIRIUSXM/],
+  ['Bills', /ROGERS|\bBELL\b|TELUS|\bFIDO\b|KOODO|VIRGIN PLUS|VIRGIN MOBILE|FREEDOM MOBILE|PUBLIC MOBILE|CHATR|HYDRO|ENBRIDGE|INSURANCE|\bINSUR|INTACT|BELAIR|STATE FARM|DESJARDINS INS|SONNET|TEKSAVVY|START\.CA|UTILIT|WATER BILL|PROPERTY TAX|CITY OF|ALECTRA|ENERCARE|RELIANCE/],
+  ['Housing', /\bRENT\b|MORTGAGE|PROPERTY M(GMT|ANAGEMENT)|\bCONDO\b|STRATA|LANDLORD|APARTMENTS/],
+  ['Travel', /AIR CANADA|WESTJET|PORTER AIR|\bFLAIR\b|AIRBNB|EXPEDIA|BOOKING\.COM|HOTEL|MARRIOTT|HILTON|HYATT|VIA RAIL|AIRLINE|AIRWAYS|AIRPORT|HOSTEL|DELTA AIR|UNITED AIR|AMERICAN AIR|SUNWING|AIR TRANSAT|VRBO|BILLY BISHOP|PEARSON/],
+  ['Entertainment', /CINEPLEX|TICKETMASTER|LIVE NATION|STUBHUB|EVENTBRITE|THEATRE|THEATER|CINEMA|\bSTEAM\b|STEAMGAMES|PLAYSTATION|NINTENDO|MUSEUM|\bROM\b|\bAGO\b|BOWLING|CONCERT|ARENA|ROGERS CENTRE|\bTIFF\b|MASSEY HALL|DANFORTH MUSIC|HISTORY TO|MEOW WOLF|GOLF|KARAOKE|ESCAPE ROOM|RIPLEY/],
+  ['Health', /SHOPPERS|REXALL|PHARM|DRUG MART|DENTAL|DENTIST|CLINIC|PHYSIO|MASSAGE|OPTOM|HOSPITAL|MEDICAL|LONDON DRUGS|WELL\.CA|CHIRO|THERAP|PSYCH|OPTICAL|LENSCRAFTERS/],
+  ['Bars', /\bBAR\b|\bPUB\b|TAVERN|BREWERY|BREWING|\bLCBO\b|BEER STORE|WINE RACK|\bSAQ\b|LOUNGE|SPIRITS|\bBEVERAGE|CIDERY|DISTILL/],
+  ['Dining', /RESTAURANT|RESTO|GRILL|KITCHEN|PIZZA|SUSHI|BURGER|MCDONALD|\bA ?& ?W\b|WENDY|SUBWAY|CHIPOTLE|\bPHO\b|RAMEN|TACO|THAI|NOODLE|DINER|BISTRO|EATERY|POPEYES|\bKFC\b|HARVEY|OSMOW|FRESHII|BURRITO|SHAWARMA|POUTIN|\bBBQ\b|DOMINO|PANERA|NANDO|ST-HUBERT|EARLS|\bJOEY\b|CACTUS CLUB|KELSEY|MILESTONES|^TST[-* ]|BAKERY|BAGEL|DUMPLING|POKE|CHICKEN|DONUT|DOUGHNUT|GELATO|ICE CREAM|TIM HORTON|FAST FOOD|BENTO|DIM SUM|PATTY|JERK|ROTI|FOOD/],
+  ['Shopping', /AMAZON|AMZN|WALMART|WAL-MART|TARGET|CANADIAN TIRE|BEST BUY|\bIKEA\b|WINNERS|HOMESENSE|MARSHALLS|\bH ?& ?M\b|\bZARA\b|UNIQLO|SIMONS|HUDSON'?S BAY|THE BAY|SPORT ?CHEK|\bNIKE\b|ADIDAS|LULULEMON|APPLE STORE|INDIGO|CHAPTERS|DOLLARAMA|SEPHORA|ARITZIA|\bEBAY\b|\bETSY\b|SHEIN|\bTEMU\b|ALIEXPRESS|\bSHOP\b|SHOPIFY|HOME DEPOT|\bLOWE|STAPLES|\bMEC\b|\bROOTS\b|\bGAP\b|OLD NAVY|ARDENE|SSENSE|\bALDO\b|STORE|BOUTIQUE|APPAREL|CLOTHING|HARDWARE|MUJI|STRUCTUBE|EB GAMES|LEGO/],
+  ['Cash', /\bATM\b|\bABM\b|CASH WITHDRAWAL|CASH ADV/],
+  ['E-Transfers', /E-?TRANSFER|E-?TFR|\bINTERAC\b|ZELLE|VENMO|CASH ?APP|PAYPAL/],
+  ['Fees', /\bFEE\b|\bFEES\b|INTEREST CHARGE|PURCHASE INTEREST|SERVICE CHARGE|OVERDRAFT|\bNSF\b|MONTHLY PLAN|ANNUAL FEE/],
+];
+const EXCLUDE = new Set(['Transfers', 'Savings', 'Income']);
+const categorise = desc => { const u = desc.toUpperCase(); for (const [c, re] of RULES) if (re.test(u)) return c; return 'Other'; };
+
+const ALIASES = [
+  [/UBER ?EATS/, 'Uber Eats'], [/\bUBER\b/, 'Uber'], [/AMAZON PRIME|AMZN PRIME/, 'Amazon Prime'], [/AMZN|AMAZON/, 'Amazon'],
+  [/TIM HORTON/, 'Tim Hortons'], [/STARBUCKS/, 'Starbucks'], [/APPLE\.COM|ITUNES/, 'Apple'], [/DOORDASH/, 'DoorDash'],
+  [/SKIP ?THE ?DISHES/, 'SkipTheDishes'], [/MCDONALD/, "McDonald's"], [/NETFLIX/, 'Netflix'], [/SPOTIFY/, 'Spotify'],
+  [/PRESTO/, 'PRESTO'], [/\bLCBO\b/, 'LCBO'], [/NO ?FRILLS/, 'No Frills'], [/SHOPPERS/, 'Shoppers Drug Mart'],
+  [/COSTCO/, 'Costco'], [/WALMART|WAL-MART/, 'Walmart'], [/LOBLAW/, 'Loblaws'], [/CANADIAN TIRE/, 'Canadian Tire'],
+  [/DOLLARAMA/, 'Dollarama'], [/GOOGLE/, 'Google'], [/\bLYFT\b/, 'Lyft'], [/INSTACART/, 'Instacart'], [/CINEPLEX/, 'Cineplex'],
+  [/WINNERS/, 'Winners'], [/FARM BOY/, 'Farm Boy'], [/BEST BUY/, 'Best Buy'], [/\bTTC\b/, 'TTC'], [/AIRBNB/, 'Airbnb'],
+  [/BALZAC/, "Balzac's"], [/PILOT COFFEE/, 'Pilot Coffee'], [/SOBEYS/, 'Sobeys'], [/\bMETRO\b/, 'Metro'], [/FRESHCO/, 'FreshCo'],
+  [/LULULEMON/, 'Lululemon'], [/SEPHORA/, 'Sephora'], [/\bIKEA\b/, 'IKEA'], [/TICKETMASTER/, 'Ticketmaster'],
+  [/ROGERS/, 'Rogers'], [/\bBELL\b/, 'Bell'], [/TELUS/, 'Telus'], [/TORONTO HYDRO/, 'Toronto Hydro'], [/ENBRIDGE/, 'Enbridge'],
+  [/AIR CANADA/, 'Air Canada'], [/WESTJET/, 'WestJet'], [/PORTER AIR/, 'Porter'], [/GOODLIFE/, 'GoodLife Fitness'],
+  [/CHIPOTLE/, 'Chipotle'], [/OSMOW/, "Osmow's"], [/A ?& ?W\b/, 'A&W'], [/POPEYES/, 'Popeyes'], [/DISNEY/, 'Disney+'],
+  [/CRAVE/, 'Crave'], [/YOUTUBE/, 'YouTube'], [/OPENAI|CHATGPT/, 'ChatGPT'], [/ANTHROPIC|CLAUDE\.AI/, 'Claude'],
+];
+const CITIES = /\s+(TORONTO|TORONT|TORONTO ON|MISSISSAUGA|NORTH YORK|SCARBOROUGH|ETOBICOKE|YORK|EAST YORK|VAUGHAN|MARKHAM|BRAMPTON|RICHMOND HILL|OAKVILLE|HAMILTON|OTTAWA|MONTREAL|VANCOUVER|CALGARY|EDMONTON|WINNIPEG|HALIFAX|LONDON|WATERLOO|KITCHENER|TOR)$/;
+const titleCase = s => s.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (_, a, b) => a.toUpperCase() + b).replace(/\b(Ttc|Lcbo|Atm|Abm|Usa|Bbq|Kfc|Mec|Hmv)\b/g, w => w.toUpperCase());
+function cleanMerchant(desc) {
+  let s = desc.toUpperCase();
+  for (const [re, name] of ALIASES) if (re.test(s)) return name;
+  s = s.replace(/^((POS|OPOS|FPOS|APOS|IDP|VISA DEBIT|DEBIT CARD|INTERAC|CONTACTLESS|POINT OF SALE|RETAIL|C-IDP|MB|PURCHASE|PURCH)\s*(PURCHASE|PURCH)?\s*[-:]?\s*)+/, '');
+  s = s.replace(/^(SQ ?\*|TST[-* ]+|SP ?\*|PAYPAL ?\*|PP ?\*|IN ?\*|CKO ?\*|DD ?\*|LS |FS ?\*|PY ?\*|ZTL\*|WWW\.)/, '');
+  s = s.split(/\s{2,}/)[0];
+  s = s.replace(/\s*[#*]\s*[\w-]*\d.*$/, '');
+  s = s.replace(/\s+\d[\d\-]{2,}.*$/, '');
+  s = s.replace(/\s+(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|CA|CAN|US|USA)$/, '');
+  s = s.replace(CITIES, '');
+  s = s.replace(/\.(COM|CA|NET)\b.*$/, '');
+  s = s.replace(/[^\w&' .-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (s.length < 2) s = desc.trim().slice(0, 28) || 'Unknown';
+  return titleCase(s);
+}
+
+/* ---------- Analysis ---------- */
+function analyse(all, year) {
+  const yearTx = all.filter(t => t.date.getFullYear() === year);
+  const spend = yearTx.filter(t => t.amt > 0 && !EXCLUDE.has(t.cat));
+  if (!spend.length) return null;
+  spend.sort((a, b) => a.date - b.date);
+  const total = spend.reduce((a, t) => a + t.amt, 0);
+  const first = spend[0].date, last = spend[spend.length - 1].date;
+  const days = Math.max(1, Math.round((last - first) / 864e5) + 1);
+
+  const group = key => {
+    const m = new Map();
+    for (const t of spend) {
+      const k = key(t);
+      const g = m.get(k) || { name: k, total: 0, count: 0, tx: [] };
+      g.total += t.amt; g.count++; g.tx.push(t);
+      m.set(k, g);
+    }
+    return [...m.values()];
+  };
+  const cats = group(t => t.cat).sort((a, b) => b.total - a.total);
+  const merchants = group(t => t.merchant).sort((a, b) => b.total - a.total);
+  const frequent = merchants.slice().sort((a, b) => b.count - a.count || b.total - a.total);
+
+  const months = Array(12).fill(0);
+  const dows = Array(7).fill(0);
+  const dayTotals = new Map();
+  for (const t of spend) {
+    months[t.date.getMonth()] += t.amt;
+    dows[t.date.getDay()] += t.amt;
+    const k = t.date.toDateString();
+    const d = dayTotals.get(k) || { date: t.date, total: 0, count: 0 };
+    d.total += t.amt; d.count++;
+    dayTotals.set(k, d);
+  }
+  const activeMonths = months.map((v, i) => ({ i, v })).filter(m => m.v > 0);
+  const topMonth = activeMonths.reduce((a, b) => (b.v > a.v ? b : a));
+  const lowMonth = activeMonths.reduce((a, b) => (b.v < a.v ? b : a));
+  const topDow = dows.indexOf(Math.max(...dows));
+  const bigDay = [...dayTotals.values()].sort((a, b) => b.total - a.total)[0];
+  const biggest = spend.reduce((a, b) => (b.amt > a.amt ? b : a));
+  const small = spend.filter(t => t.amt < 15);
+  const smallTotal = small.reduce((a, t) => a + t.amt, 0);
+  const weekend = spend.filter(t => t.date.getDay() === 0 || t.date.getDay() === 6).reduce((a, t) => a + t.amt, 0);
+
+  // Recurring charges: same merchant, same-ish amount, in 3+ separate months.
+  const NOT_SUBS = new Set(['Groceries', 'Dining', 'Coffee', 'Delivery', 'Transport', 'Fuel', 'Bars', 'Shopping', 'Cash', 'E-Transfers', 'Health', 'Travel']);
+  const subs = [];
+  for (const m of merchants) {
+    const cat = m.tx[0].cat;
+    if (NOT_SUBS.has(cat) && cat !== 'Subscriptions') continue;
+    const monthsSeen = new Set(m.tx.map(t => t.date.getMonth()));
+    if (monthsSeen.size < 3) continue;
+    const amts = m.tx.map(t => t.amt).sort((a, b) => a - b);
+    const med = amts[Math.floor(amts.length / 2)];
+    const close = amts.filter(a => Math.abs(a - med) <= Math.max(1, med * .15)).length;
+    if (close / amts.length < .7 || med > 400) continue;
+    if (cat !== 'Subscriptions' && monthsSeen.size < 6) continue;
+    subs.push({ name: m.name, monthly: med, yearly: med * 12, cat });
+  }
+  subs.sort((a, b) => b.yearly - a.yearly);
+
+  const saved = yearTx.filter(t => t.cat === 'Savings' && t.amt > 0).reduce((a, t) => a + t.amt, 0);
+
+  return { year, spend, total, days, first, last, cats, merchants, frequent, months, dows, topMonth, lowMonth, topDow, bigDay, biggest, small, smallTotal, weekend, subs, saved };
+}
+
+const PERSONAS = {
+  Delivery: ['The Couch Commander', 'Your kitchen was mostly decorative. The app knew your order before you did.'],
+  Dining: ['The Regular', 'You treated the city like your dining room, and the city kept a seat for you.'],
+  Coffee: ['Caffeine-Powered', 'Your year ran on espresso and the small ritual of the walk to get it.'],
+  Groceries: ['The Home Cook', 'Carts over cartons. You fed yourself, mostly, and it shows on the receipts.'],
+  Shopping: ['The Cart Closer', 'Add to cart, checkout, repeat. The courier knows your buzzer code.'],
+  Transport: ['Always Moving', 'Fares, rides and tap-ins. You spent the year getting somewhere.'],
+  Fuel: ['Open Road', 'Tank after tank. The car did a lot of the living this year.'],
+  Travel: ['The Escape Artist', 'Flights, stays and departures. The year happened somewhere else.'],
+  Entertainment: ['Front Row', 'Tickets, screens and stages. You paid to be in the room.'],
+  Bars: ['Last Call', 'Rounds, bottles and one more. The night was a line item.'],
+  Subscriptions: ['Auto-Renew', 'Small monthly charges, quietly stacking. You are everybody\'s favourite customer.'],
+  Health: ['Self-Maintenance', 'Prescriptions, appointments and upkeep. An investment in the hardware.'],
+  'E-Transfers': ['The Banker', 'Money moving between people. Splitting bills, paying friends back, keeping it even.'],
+  Cash: ['Off The Books', 'Cash out, no trail. Even this report can\'t follow you.'],
+  Other: ['The Wildcard', 'Your spending resists categories. Which is, in its own way, a category.'],
+};
+function persona(a) {
+  const essential = new Set(['Housing', 'Bills', 'Fees']);
+  const c = a.cats.find(c => !essential.has(c.name)) || a.cats[0];
+  return PERSONAS[c.name] ? [...PERSONAS[c.name], c.name] : [...PERSONAS.Other, c.name];
+}
+
+/* ---------- State & upload UI ---------- */
+const state = { files: [] };
+
+function allTxns() {
+  const out = [];
+  for (const f of state.files) {
+    if (!f.txns) continue;
+    for (const t of f.txns) {
+      const amt = f.flip ? -t.raw : t.raw;
+      if (!t.cat) { t.cat = categorise(t.desc); t.merchant = cleanMerchant(t.desc); }
+      out.push({ ...t, amt });
+    }
+  }
+  return out;
+}
+
+function renderFiles() {
+  const box = $('#files');
+  box.hidden = !state.files.length;
+  box.innerHTML = state.files.map((f, i) => `
+    <div class="file">
+      <span class="name">${esc(f.name)}</span>
+      ${f.error ? `<button data-rm="${i}">remove</button><span class="err">${esc(f.error)}</span>` : `
+      <label><input type="checkbox" data-flip="${i}" ${f.flip ? 'checked' : ''}> flip</label>
+      <span class="meta">${f.txns.length} transactions · ${esc(f.mode)} · ${fmtDate(f.minD)} ${f.minD.getFullYear()} to ${fmtDate(f.maxD)} ${f.maxD.getFullYear()} · <button data-rm="${i}">remove</button></span>`}
+    </div>`).join('');
+  const all = allTxns();
+  const ok = all.length > 0;
+  $('#ready').hidden = !ok;
+  if (!ok) return;
+  const counts = {};
+  for (const t of all) if (t.amt > 0) counts[t.date.getFullYear()] = (counts[t.date.getFullYear()] || 0) + 1;
+  const years = Object.keys(counts).map(Number).sort((a, b) => b - a);
+  const sel = $('#year');
+  const prev = +sel.value;
+  const best = years.includes(prev) ? prev : years.slice().sort((a, b) => counts[b] - counts[a])[0];
+  sel.innerHTML = years.map(y => `<option value="${y}" ${y === best ? 'selected' : ''}>${y} (${counts[y]} purchases)</option>`).join('');
+  updatePreview();
+}
+
+function updatePreview() {
+  const a = analyse(allTxns(), +$('#year').value);
+  $('#go').disabled = !a;
+  $('#preview').textContent = a
+    ? `${a.spend.length} purchases, ${money(a.total)} spent, ${fmtDate(a.first)} to ${fmtDate(a.last)}. Card payments and transfers between your own accounts are left out.`
+    : 'No spending found for this year. Try flipping the sign on a file.';
+}
+
+async function addFiles(list) {
+  for (const file of list) {
+    const text = await file.text();
+    try {
+      const f = ingest(file.name, text);
+      f.minD = new Date(Math.min(...f.txns.map(t => t.date)));
+      f.maxD = new Date(Math.max(...f.txns.map(t => t.date)));
+      state.files.push(f);
+    } catch (e) {
+      state.files.push({ name: file.name, error: e.message });
+    }
+  }
+  renderFiles();
+}
+
+$('#file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+$('#files').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { state.files.splice(+rm.dataset.rm, 1); renderFiles(); }
+});
+$('#files').addEventListener('change', e => {
+  const fl = e.target.closest('[data-flip]');
+  if (fl) { state.files[+fl.dataset.flip].flip = fl.checked; renderFiles(); }
+});
+$('#year').addEventListener('change', updatePreview);
+$('#go').addEventListener('click', () => {
+  const a = analyse(allTxns(), +$('#year').value);
+  if (a) openStory(a);
+});
+
+/* ---------- Sample data ---------- */
+function sampleCSV(year) {
+  let seed = 20261;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  // [description, chance per day, min, max]
+  const daily = [
+    ['STARBUCKS #4412 TORONTO ON', .30, 4.5, 8.9], ['TIM HORTONS #2291 TORONTO ON', .18, 2.2, 6.8], ['PILOT COFFEE ROASTERS TORONTO', .08, 5, 9],
+    ['UBER EATS HELP.UBER.COM ON', .16, 18, 52], ['DOORDASH*THAI EXPRESS TORONTO', .05, 22, 48],
+    ['PRESTO FARE/K7X2 TORONTO ON', .45, 3.3, 3.3], ['UBER CANADA/UBERTRIP TORONTO', .07, 11, 34],
+    ['TST-PAI NORTHERN THAI TORONTO ON', .03, 38, 96], ['TST-BAR RAVAL TORONTO ON', .025, 42, 130], ['SQ *SMOKE\'S POUTINERIE TORONTO', .03, 12, 19],
+    ['LCBO/RAO #0217 TORONTO ON', .06, 16, 64], ['NO FRILLS #3421 TORONTO ON', .12, 24, 110], ['LOBLAWS #1012 TORONTO ON', .06, 30, 140],
+    ['FARM BOY #18 TORONTO ON', .05, 18, 75], ['AMZN Mktp CA*2K8L19 WWW.AMAZON.CA ON', .10, 14, 160],
+    ['SHOPPERS DRUG MART #0820 TORONTO', .06, 8, 55], ['DOLLARAMA #1123 TORONTO ON', .03, 4, 22], ['CINEPLEX #9122 TORONTO ON', .015, 16, 42],
+    ['WINNERS #224 TORONTO ON', .02, 20, 120], ['OSMOW\'S SHAWARMA TORONTO ON', .03, 14, 22],
+  ];
+  const monthly = [
+    [1, 'NETFLIX.COM 866-579-7172 ON', 20.99], [3, 'SPOTIFY P2B6A9 STOCKHOLM', 11.99], [5, 'APPLE.COM/BILL 866-712-7753 ON', 3.99],
+    [9, 'ROGERS ******4421', 85.0], [12, 'TORONTO HYDRO-ELECTRIC', 62.4], [14, 'GOODLIFE FITNESS CLUBS', 59.99], [20, 'CRAVE TORONTO ON', 9.99],
+    [28, 'ANTHROPIC CLAUDE.AI SAN FRANCISCO', 28.0],
+  ];
+  const rows = ['"Account Type","Account Number","Transaction Date","Cheque Number","Description 1","Description 2","CAD$","USD$"'];
+  const add = (d, desc, amt) => rows.push(`Visa,4500XXXXXXXX1234,${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()},,"${desc}",,${amt.toFixed(2)},`);
+  const end = new Date(year, 10, 30);
+  for (let d = new Date(year, 0, 1); d <= end; d.setDate(d.getDate() + 1)) {
+    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    const summer = d.getMonth() >= 5 && d.getMonth() <= 7;
+    for (const [desc, p, lo, hi] of daily) {
+      let pp = p * (weekend && /TST|LCBO|UBER EATS|CINEPLEX|BAR/.test(desc) ? 1.9 : 1) * (summer && /TST|BAR|LCBO/.test(desc) ? 1.4 : 1);
+      if (/PRESTO/.test(desc) && weekend) pp *= .4;
+      if (rnd() < pp) add(new Date(d), desc, -(lo + rnd() * (hi - lo)));
+    }
+    for (const [day, desc, amt] of monthly) if (d.getDate() === day) add(new Date(d), desc, -amt);
+    if (d.getDate() === 15) add(new Date(d), 'PAYMENT - THANK YOU / PAIEMENT - MERCI', 2400 + rnd() * 600);
+  }
+  add(new Date(year, 6, 11), 'PORTER AIRLINES TORONTO ON', -612.4);
+  add(new Date(year, 6, 11), 'AIRBNB * HM4K2ZQ SAN FRANCISCO', -884.15);
+  add(new Date(year, 2, 22), 'BEST BUY #0931 TORONTO ON', -1349.99);
+  add(new Date(year, 8, 6), 'TICKETMASTER CANADA TORONTO', -248.6);
+  add(new Date(year, 11 - 1, 28), 'IKEA ETOBICOKE ON', -412.77);
+  for (let i = 0; i < 6; i++) add(new Date(year, Math.floor(rnd() * 11), 1 + Math.floor(rnd() * 27)), pick(['TST-ALO RESTAURANT TORONTO', 'TST-BAR ISABEL TORONTO']), -(140 + rnd() * 160));
+  return rows.join('\n');
+}
+$('#demo').addEventListener('click', () => {
+  const y = new Date().getFullYear();
+  state.files = state.files.filter(f => !f.sample);
+  const f = ingest(`sample-visa-${y}.csv`, sampleCSV(y));
+  f.sample = true;
+  f.minD = new Date(Math.min(...f.txns.map(t => t.date)));
+  f.maxD = new Date(Math.max(...f.txns.map(t => t.date)));
+  state.files.push(f);
+  renderFiles();
+});
+
+/* ---------- Story ---------- */
+const THEMES = {
+  red: ['#e8232a', '#f0ece4'], black: ['#0a0a0a', '#f0ece4'], cream: ['#f0ece4', '#0a0a0a'],
+  blue: ['#2433ff', '#f0ece4'], acid: ['#d4ff3a', '#0a0a0a'], pink: ['#ff9eb5', '#0a0a0a'], ink: ['#0a0a0a', '#f0ece4'],
+};
+const pct = (v, t) => `${Math.round((v / t) * 100)}%`;
+const count = (v, fmt) => `<span data-count="${v}" data-fmt="${fmt}">${fmt === 'money' ? money(0) : 0}</span>`;
+
+function buildSlides(a) {
+  const S = [];
+  const add = (theme, html, cls = '') => S.push({ theme, html, cls });
+  const top = a.merchants[0];
+  const freq = a.frequent[0];
+  const [pName, pDesc, pCat] = persona(a);
+
+  add('red', `
+    <div class="kicker rise">${a.year} · Itemised</div>
+    <h2 class="rise" style="font-size:clamp(4rem,22vw,7rem)">SPENT.</h2>
+    <p class="sub rise">Every tap, swipe and auto-renew from ${fmtDate(a.first)} to ${fmtDate(a.last)}. Let's go through it.</p>
+    <div class="foot">Tap to continue</div>`);
+
+  add('black', `
+    <div class="kicker rise">The number</div>
+    <p class="sub rise" style="margin-top:0">${a.spend.length.toLocaleString()} purchases added up to</p>
+    <div class="huge rise" style="color:var(--red)">${count(a.total, 'money')}</div>
+    <p class="sub rise">That's <b>${money(a.total / a.days)}</b> a day, every day. Or ${money(a.total / a.spend.length)} each time you paid for something.</p>`);
+
+  const maxM = Math.max(...a.months);
+  add('cream', `
+    <div class="kicker rise">Month by month</div>
+    <h2 class="rise">${MONTHS_LONG[a.topMonth.i]} was your loudest month</h2>
+    <div class="vbars rise">${a.months.map((v, i) => `<div><span class="b ${i === a.topMonth.i ? 'hi' : ''}" data-h="${maxM ? (v / maxM) * 100 : 0}"></span><em>${MONTHS[i][0]}</em></div>`).join('')}</div>
+    <p class="sub rise">${money(a.topMonth.v)} in ${MONTHS_LONG[a.topMonth.i]}. Quietest was ${MONTHS_LONG[a.lowMonth.i]} at ${money(a.lowMonth.v)}.</p>`);
+
+  const c5 = a.cats.slice(0, 5);
+  add('blue', `
+    <div class="kicker rise">Where it went</div>
+    <h2 class="rise">${esc(c5[0].name)} took ${pct(c5[0].total, a.total)}</h2>
+    <div class="hbars rise">${c5.map(c => `<div><div class="lbl"><b>${esc(c.name)}</b><span>${money(c.total)}</span></div><div class="track"><div class="fill" data-w="${(c.total / c5[0].total) * 100}"></div></div></div>`).join('')}</div>`);
+
+  add('acid', `
+    <div class="kicker rise">Your top spot</div>
+    <h2 class="rise">${esc(top.name)}</h2>
+    <p class="sub rise">${money(top.total)} across ${top.count} ${top.count === 1 ? 'visit' : 'visits'}. Your most expensive habit by a margin of ${money(top.total - (a.merchants[1] ? a.merchants[1].total : 0))}.</p>
+    <ol class="rank rise">${a.merchants.slice(1, 5).map((m, i) => `<li><span class="n">${i + 2}</span><b>${esc(m.name)}</b><span class="amt">${money(m.total)}</span></li>`).join('')}</ol>`);
+
+  if (freq && freq.count >= 5) {
+    const every = a.days / freq.count;
+    add('pink', `
+      <div class="kicker rise">Couldn't stay away</div>
+      <div class="huge rise">${count(freq.count, 'int')}×</div>
+      <h2 class="rise">${esc(freq.name)}</h2>
+      <p class="sub rise">${every < 1.5 ? 'More than once a day, on average.' : `Once every ${every.toFixed(1)} days.`} ${money(freq.total / freq.count, true)} a visit, ${money(freq.total)} total.</p>`);
+  }
+
+  add('ink', `
+    <div class="kicker rise">The big one</div>
+    <div class="huge rise" style="color:var(--red)">${count(a.biggest.amt, 'money')}</div>
+    <h2 class="rise">${esc(a.biggest.merchant)}</h2>
+    <p class="sub rise">${fmtDate(a.biggest.date)}. Your single largest purchase of the year.</p>`);
+
+  const maxD = Math.max(...a.dows);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  add('red', `
+    <div class="kicker rise">Weekly rhythm</div>
+    <h2 class="rise">${DOWS[a.topDow]}s cost you the most</h2>
+    <div class="vbars rise">${order.map(i => `<div><span class="b ${i === a.topDow ? 'hi' : ''}" data-h="${maxD ? (a.dows[i] / maxD) * 100 : 0}"></span><em>${DOWS[i].slice(0, 2)}</em></div>`).join('')}</div>
+    <p class="sub rise">Weekends were ${pct(a.weekend, a.total)} of your spending, in 2 days out of 7.</p>`);
+
+  if (a.small.length >= 10) {
+    add('cream', `
+      <div class="kicker rise">The small stuff</div>
+      <div class="huge rise">${count(a.small.length, 'int')}</div>
+      <h2 class="rise">purchases under $15</h2>
+      <p class="sub rise">None of them felt like anything. Together they came to <b>${money(a.smallTotal)}</b>.</p>`);
+  }
+
+  if (a.subs.length) {
+    const yearly = a.subs.reduce((s, x) => s + x.yearly, 0);
+    add('black', `
+      <div class="kicker rise">On autopilot</div>
+      <h2 class="rise" style="color:var(--red)">${a.subs.length} recurring ${a.subs.length === 1 ? 'charge' : 'charges'}</h2>
+      <ol class="rank rise">${a.subs.slice(0, 6).map((s, i) => `<li><span class="n">${i + 1}</span><b>${esc(s.name)}</b><span class="amt">${money(s.monthly, true)}/mo</span></li>`).join('')}</ol>
+      <p class="sub rise">That's <b>${money(yearly)}</b> a year before you buy anything at all.</p>`);
+  }
+
+  add('blue', `
+    <div class="kicker rise">Biggest day</div>
+    <h2 class="rise">${fmtDate(a.bigDay.date)}</h2>
+    <div class="huge rise">${count(a.bigDay.total, 'money')}</div>
+    <p class="sub rise">${a.bigDay.count} ${a.bigDay.count === 1 ? 'purchase' : 'purchases'} in one ${DOWS[a.bigDay.date.getDay()]}.</p>`);
+
+  if (a.saved > 0) {
+    add('acid', `
+      <div class="kicker rise">Meanwhile</div>
+      <p class="sub rise" style="margin-top:0">You also moved</p>
+      <div class="huge rise">${count(a.saved, 'money')}</div>
+      <h2 class="rise">into savings &amp; investments</h2>`);
+  }
+
+  add('pink', `
+    <div class="kicker rise">Your spending personality</div>
+    <h2 class="rise" style="font-size:clamp(3rem,15vw,5rem)">${esc(pName)}</h2>
+    <p class="sub rise">${esc(pDesc)}</p>
+    <div class="foot">Based on ${esc(pCat)}, your top non-essential category</div>`);
+
+  add('ink', `
+    <div class="card rise" id="card">
+      <div class="top">SPENT. <span>${a.year}</span></div>
+      <div class="grid">
+        <div class="wide"><div class="k">Total spent</div><div class="v" style="font-size:2.6rem">${money(a.total)}</div></div>
+        <div><div class="k">Purchases</div><div class="v">${a.spend.length.toLocaleString()}</div></div>
+        <div><div class="k">Per day</div><div class="v">${money(a.total / a.days)}</div></div>
+        <div><div class="k">Top category</div><div class="v">${esc(a.cats[0].name)}</div></div>
+        <div><div class="k">Loudest month</div><div class="v">${MONTHS_LONG[a.topMonth.i]}</div></div>
+        <div class="wide"><div class="k">Top spots</div><ol>${a.merchants.slice(0, 5).map(m => `<li>${esc(m.name)}</li>`).join('')}</ol></div>
+        <div class="wide"><div class="k">Personality</div><div class="v">${esc(pName)}</div></div>
+      </div>
+    </div>
+    <div class="row-actions rise">
+      <button class="btn" data-act="save">Save image</button>
+      <button class="btn btn--ghost" data-act="restart">Replay</button>
+      <button class="btn btn--ghost" data-act="close">Done</button>
+    </div>`, 'summary');
+
+  return S;
+}
+
+const story = { slides: [], i: 0, a: null };
+
+function openStory(a) {
+  story.a = a;
+  story.slides = buildSlides(a);
+  story.i = 0;
+  $('#slides').innerHTML = story.slides.map((s, i) => `<section class="slide ${s.cls}" data-i="${i}" hidden>${s.html}</section>`).join('');
+  $('#bars').innerHTML = story.slides.map(() => '<i></i>').join('');
+  $('#story').hidden = false;
+  document.body.style.overflow = 'hidden';
+  show(0);
+}
+function closeStory() {
+  $('#story').hidden = true;
+  document.body.style.overflow = '';
+}
+function show(i) {
+  story.i = Math.max(0, Math.min(story.slides.length - 1, i));
+  const [bg, fg] = THEMES[story.slides[story.i].theme];
+  const stage = $('#stage');
+  stage.style.background = bg;
+  stage.style.color = fg;
+  document.querySelectorAll('.slide').forEach(el => {
+    const on = +el.dataset.i === story.i;
+    el.hidden = !on;
+    el.classList.remove('live');
+    if (on) { void el.offsetWidth; el.classList.add('live'); animate(el); }
+  });
+  document.querySelectorAll('#bars i').forEach((b, j) => b.classList.toggle('on', j <= story.i));
+}
+function animate(el) {
+  el.querySelectorAll('[data-h]').forEach(b => { b.style.height = '0'; requestAnimationFrame(() => setTimeout(() => (b.style.height = Math.max(2, +b.dataset.h) + '%'), 250)); });
+  el.querySelectorAll('[data-w]').forEach(b => { b.style.width = '0'; requestAnimationFrame(() => setTimeout(() => (b.style.width = b.dataset.w + '%'), 250)); });
+  el.querySelectorAll('[data-count]').forEach(n => {
+    const to = +n.dataset.count, fmt = n.dataset.fmt, t0 = performance.now(), dur = 1300;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = now => {
+      const p = reduce ? 1 : Math.min(1, (now - t0) / dur);
+      const v = to * (1 - Math.pow(1 - p, 3));
+      n.textContent = fmt === 'money' ? money(v) : Math.round(v).toLocaleString();
+      if (p < 1 && story.i === +el.dataset.i) requestAnimationFrame(step);
+      else n.textContent = fmt === 'money' ? money(to) : Math.round(to).toLocaleString();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+$('#stage').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    if (act.dataset.act === 'save') saveImage(story.a);
+    if (act.dataset.act === 'restart') show(0);
+    if (act.dataset.act === 'close') closeStory();
+    return;
+  }
+  if (e.target.closest('#close')) return closeStory();
+  if (story.slides[story.i].cls === 'summary') return;
+  const r = $('#stage').getBoundingClientRect();
+  show(e.clientX - r.left < r.width * .3 ? story.i - 1 : story.i + 1);
+});
+document.addEventListener('keydown', e => {
+  if ($('#story').hidden) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(story.i + 1); }
+  if (e.key === 'ArrowLeft') show(story.i - 1);
+  if (e.key === 'Escape') closeStory();
+});
+
+/* ---------- Shareable image ---------- */
+async function saveImage(a) {
+  await document.fonts.ready;
+  const W = 1080, H = 1920, P = 90;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const D = 'Anton, Impact, sans-serif', M = '"Courier Prime", "Courier New", monospace';
+  const [pName] = persona(a);
+  x.fillStyle = '#e8232a'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#f0ece4';
+  x.textBaseline = 'alphabetic';
+  x.font = `260px ${D}`; x.fillText('SPENT.', P - 6, P + 250);
+  x.font = `bold 40px ${M}`; x.fillText(`${a.year} · ITEMISED`, P, P + 330);
+
+  const label = (t, y) => { x.font = `bold 30px ${M}`; x.globalAlpha = .8; x.fillText(t.toUpperCase(), P, y); x.globalAlpha = 1; };
+  const fit = (t, size, maxW) => { let s = size; do { x.font = `${s}px ${D}`; s -= 4; } while (x.measureText(t).width > maxW && s > 30); };
+
+  label('Total spent', 560);
+  fit(money(a.total), 180, W - P * 2); x.fillText(money(a.total), P, 730);
+
+  const col = (k, v, cx, y) => { x.font = `bold 28px ${M}`; x.globalAlpha = .8; x.fillText(k.toUpperCase(), cx, y); x.globalAlpha = 1; fit(v.toUpperCase(), 64, 420); x.fillText(v.toUpperCase(), cx, y + 74); };
+  col('Purchases', a.spend.length.toLocaleString(), P, 840);
+  col('Per day', money(a.total / a.days), W / 2 + 20, 840);
+  col('Top category', a.cats[0].name, P, 1010);
+  col('Loudest month', MONTHS_LONG[a.topMonth.i], W / 2 + 20, 1010);
+
+  label('Top spots', 1180);
+  a.merchants.slice(0, 5).forEach((m, i) => {
+    x.font = `bold 44px ${M}`; x.fillText(String(i + 1), P, 1250 + i * 66);
+    fit(m.name.toUpperCase(), 52, W - P * 2 - 70); x.fillText(m.name.toUpperCase(), P + 60, 1252 + i * 66);
+  });
+
+  label('Spending personality', 1640);
+  fit(pName.toUpperCase(), 96, W - P * 2); x.fillText(pName.toUpperCase(), P, 1745);
+
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], `spent-${a.year}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [file], title: `SPENT. ${a.year}` }); return; } catch (_) { /* fall through to download */ }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = file.name;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+window.SPENT = { ingest, analyse, categorise, cleanMerchant, sampleCSV, allTxns, state };
+</script>
+</body>
+</html>
