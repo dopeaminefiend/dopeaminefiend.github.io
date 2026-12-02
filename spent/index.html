@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SPENT</title>
 <meta name="description" content="Drop in your bank CSV exports and get your year in spending as a story. Runs entirely in your browser. Nothing is uploaded.">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#0b0b0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -56,13 +56,9 @@
 
 <div class="story" id="story" hidden>
   <div class="stage" id="stage">
+    <div class="bars" id="bars"></div>
+    <button class="close" id="close" aria-label="Close story">×</button>
     <div id="slides"></div>
-    <div class="chrome">
-      <button class="round" id="back" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="pill-title"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="pillText">SPENT</span></div>
-      <button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-    </div>
-    <div class="next-wrap" id="nextWrap"><span>Next</span><button class="round lg" id="next" aria-label="Next"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 4v15m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </div>
 </div>
 
