@@ -2,7 +2,7 @@
  * Money Spread: random sample people.
  * makePerson(seed) invents a person (city, job, income, rent, habits) and a year of their
  * transactions, written out as real bank exports (Chase + Amex for US cities, TD + RBC Visa for
- * Toronto) so the same CSV reader that handles real uploads reads them.
+ * Toronto, Monzo + Amex UK for London) so the same CSV reader that handles real uploads reads them.
  * Everything is fictional. Same seed, same person.
  */
 (function () {
@@ -37,19 +37,29 @@
       bills: [['TORONTO HYDRO-ELECTRIC', 55, 120], ['ROGERS ******4421', 95], ['ENBRIDGE GAS', 40, 140]],
       events: ['TICKETMASTER CANADA TORONTO', 'TICKETMASTER *SCOTIABANK ARENA', 'CINEPLEX #9122 TORONTO ON'],
     },
-    Chicago: {
-      country: 'US', rent: [1500, 3000], hood: ['CHICAGO IL'],
-      transit: ['CTA VENTRA CHICAGO IL', 2.5],
-      coffee: ['INTELLIGENTSIA COFFEE CHICAGO IL', 'DOLLOP COFFEE CO CHICAGO IL', 'STARBUCKS STORE 2210 CHICAGO IL', 'METRIC COFFEE CHICAGO IL'],
-      lunch: ['SWEETGREEN FULTON MARKET CHICAGO', 'CHIPOTLE 1150 CHICAGO IL', 'PORTILLO\'S HOT DOGS CHICAGO IL', 'CAVA 0402 CHICAGO IL', 'LA TAQUERIA CHICAGO IL'],
-      grocery: ['JEWEL OSCO 3443 CHICAGO IL', 'MARIANO\'S #8512 CHICAGO IL', 'TRADER JOE\'S #702 CHICAGO IL'],
-      corner: 'SQ *WICKER PARK FOOD MART',
-      dinner: ['TST* AU CHEVAL CHICAGO IL', 'TST* GIRL & THE GOAT CHICAGO IL', 'PEQUOD\'S PIZZA CHICAGO IL', 'TST* AVEC CHICAGO IL', 'TST* LULA CAFE RESTAURANT CHICAGO IL'],
-      bars: ['TST* THE VIOLET HOUR BAR CHICAGO', 'MAP ROOM BAR CHICAGO IL', 'TST* WEEGEE\'S LOUNGE CHICAGO'],
-      liquor: 'BINNY\'S BEVERAGE DEPOT CHICAGO', pharmacy: 'WALGREENS #3189 CHICAGO IL',
-      gym: ['EQUINOX LINCOLN PARK CHICAGO', 245], cheapGym: ['PLANET FITNESS CHICAGO', 24.99],
-      bills: [['COMED ELECTRIC PAYMENT', 50, 150], ['XFINITY INTERNET', 75], ['T-MOBILE AUTOPAY', 70]],
-      events: ['TICKETMASTER *UNITED CENTER', 'TICKETMASTER *METRO CHICAGO', 'TICKETMASTER *WRIGLEY FIELD'],
+    London: {
+      country: 'GB', scale: .62, price: .78, rent: [1700, 3300], hood: ['LONDON'],
+      transit: ['TFL TRAVEL CH', 2.8],
+      coffee: ['MONMOUTH COFFEE LONDON', 'PRUFROCK COFFEE LONDON', 'PRET A MANGER LONDON', 'ORIGIN COFFEE LONDON', 'CAFE NERO 612 LONDON'],
+      lunch: ['LEON RESTAURANTS LONDON', 'ITSU LONDON', 'WASABI SUSHI & BENTO LONDON', 'TORTILLA BURRITO LONDON', 'PRET A MANGER LONDON'],
+      grocery: ['TESCO STORES 3021 LONDON', 'SAINSBURYS S/MKTS LONDON', 'WAITROSE 744 LONDON', 'LIDL GB LONDON', 'M&S SIMPLY FOOD LONDON'],
+      corner: 'SQ *DALSTON MINI MARKET',
+      dinner: ['DISHOOM SHOREDITCH', 'PADELLA BOROUGH', 'BAO SOHO', 'KILN SOHO', 'SMOKING GOAT SHOREDITCH', 'BRAT RESTAURANT LONDON'],
+      bars: ['THE SPURSTOWE ARMS PUB', 'SATAN\'S WHISKERS BAR', 'BAR TERMINI SOHO', 'THE ROYAL OAK PUB'],
+      liquor: 'MAJESTIC WINE LONDON', pharmacy: 'BOOTS 1092 LONDON',
+      gym: ['THIRD SPACE CLUBS', 230], cheapGym: ['PUREGYM LTD', 29.99],
+      bills: [['OCTOPUS ENERGY', 60, 150], ['HYPEROPTIC', 35], ['EE LIMITED', 25], ['LAMBETH COUNCIL TAX', 165]],
+      events: ['TICKETMASTER UK', 'NATIONAL THEATRE', 'BARBICAN CENTRE TICKETS'],
+      delivery: ['DELIVEROO', 'UBER EATS', 'JUST EAT.CO.UK'],
+      rides: ['UBER *TRIP HELP.UBER.COM', 'BOLT.EU/O/2312'],
+      amazon: 'AMAZON.CO.UK*2K4H71',
+      trips: [
+        ['Lisbon', ['EASYJET', 'AIRBNB * HMQ4ZK2'], ['TIME OUT MARKET LISBOA', 'PASTEIS DE BELEM LISBOA', 'UBER *TRIP LISBOA', 'CERVEJARIA RAMIRO LISBOA']],
+        ['Paris', ['EUROSTAR INTERNATIONAL', 'HOTEL DU TEMPS PARIS'], ['LE COMPTOIR RESTAURANT PARIS', 'RATP TRANSIT PARIS', 'SHAKESPEARE AND CO SHOP PARIS', 'CAFE DE FLORE PARIS']],
+        ['Tokyo', ['BRITISH AIRWAYS', 'HOTEL GRACERY SHINJUKU'], ['LAWSON TOKYO', 'ICHIRAN RAMEN TOKYO', 'SUICA TRANSIT TOKYO', 'BEAMS HARAJUKU SHOP']],
+        ['Mexico City', ['BRITISH AIRWAYS', 'AIRBNB * HM8RT21'], ['UBER *TRIP CDMX', 'CONTRAMAR CDMX RESTAURANT', 'EL TIZONCITO TACO CDMX', 'CAFE DE NADIE CDMX']],
+        ['Cornwall', ['GWR TRAINS', 'AIRBNB * HMCW221'], ['SQ *ST IVES BAKERY', 'THE SLOOP INN PUB', 'RICK STEIN RESTAURANT PADSTOW']],
+      ],
     },
     'San Francisco': {
       country: 'US', rent: [2700, 4800], hood: ['SAN FRANCISCO CA'],
@@ -65,6 +75,16 @@
       bills: [['PG&E WEB ONLINE PAYMENT', 60, 160], ['SONIC INTERNET', 50], ['VERIZON WIRELESS PAYMENTS', 80]],
       events: ['TICKETMASTER *CHASE CENTER', 'TICKETMASTER *THE FILLMORE', 'AXS.COM *GREEK THEATRE'],
     },
+  };
+
+  // How each country's bank writes the same movements.
+  const BANK = {
+    US: { currency: 'USD', pay: 'EMPLOYER INC PAYROLL PPD DIR DEP', bonus: 'EMPLOYER INC PAYROLL BONUS DIR DEP', rent: 'CLICKPAY RENT PAYMENT',
+      invest: 'VANGUARD BUY INVESTMENT', friend: n => `Zelle payment to ${n}`, cardPaid: 'AUTOPAY PAYMENT - THANK YOU', bankPay: 'AMERICAN EXPRESS ACH PMT' },
+    CA: { currency: 'CAD', pay: 'EMPLOYER INC PAYROLL PPD DIR DEP', bonus: 'EMPLOYER INC PAYROLL BONUS DIR DEP', rent: 'RENT PAYMENT - PROPERTY MGMT',
+      invest: 'WEALTHSIMPLE INVEST TFSA', friend: n => `SEND E-TFR ${n.toUpperCase()}`, cardPaid: 'PAYMENT - THANK YOU / PAIEMENT - MERCI', bankPay: 'ONLINE BANKING PAYMENT - VISA' },
+    GB: { currency: 'GBP', monthly: true, pay: 'EMPLOYER LTD SALARY', bonus: 'EMPLOYER LTD BONUS SALARY', rent: 'RENT - FOXTONS LETTINGS',
+      invest: 'VANGUARD STOCKS AND SHARES ISA', friend: n => `FASTER PAYMENT TO ${n.toUpperCase()}`, cardPaid: 'PAYMENT RECEIVED - THANK YOU', bankPay: 'AMEX CARD PAYMENT' },
   };
 
   const JOBS = [
@@ -97,27 +117,30 @@
 
     const cityName = pick(Object.keys(CITIES));
     const city = CITIES[cityName];
+    const bankFmt = BANK[city.country];
     const [job, lo, hi] = pick(JOBS);
-    const gross = Math.round(between(lo, hi) / 1000) * 1000;
-    const taxRate = gross > 150000 ? .36 : gross > 90000 ? .31 : gross > 50000 ? .25 : .18;
-    const retire = gross > 70000 ? gross * between(.04, .1) : 0;
+    const scale = city.scale || 1;               // salaries in local terms (London pays less in pounds)
+    const gross = Math.round(between(lo, hi) * scale / 1000) * 1000;
+    const g = gross / scale;                     // gross in US-equivalent terms, for the thresholds below
+    const taxRate = g > 150000 ? .36 : g > 90000 ? .31 : g > 50000 ? .25 : .18;
+    const retire = g > 70000 ? gross * between(.04, .1) : 0;
     const takeHome = gross * (1 - taxRate) - retire;
-    const roommates = gross < 70000 || chance(.25);
+    const roommates = g < 70000 || chance(.25);
     const rent = Math.round(Math.min(between(...city.rent) * (roommates ? .55 : 1), takeHome / 12 * .45) / 25) * 25;
-    const wealth = Math.sqrt(gross / 120000);
+    const wealth = Math.sqrt(g / 120000);
     const h = {                       // habit multipliers
       coffee: between(.2, 1.6), lunch: between(.3, 1.4), delivery: between(.1, 1.8), dining: between(.3, 1.6) * wealth,
       bars: between(.1, 1.6), rides: between(.1, 1.5) * wealth, shopping: between(.3, 1.6) * wealth, transit: between(.5, 1.3),
     };
     const hybrid = job === 'Nurse' ? [1, 3, 5] : job.includes('teacher') ? [1, 2, 3, 4, 5] : job.includes('student') ? [2, 4, 6] : [2, 3, 4];
-    const gym = gross > 110000 && chance(.6) ? city.gym : chance(.45) ? city.cheapGym : null;
-    const subs = STREAMING.filter(() => chance(.45));
+    const gym = g > 110000 && chance(.6) ? city.gym : chance(.45) ? city.cheapGym : null;
+    const subs = STREAMING.filter(() => chance(.45)).map(x => city.country === 'GB' && x[0].startsWith('NYTIMES') ? ['FT.COM SUBSCRIPTION', 39] : x);
     const trips = [];
-    const nTrips = gross > 140000 ? 2 + (chance(.5) ? 1 : 0) : gross > 70000 ? 1 + (chance(.4) ? 1 : 0) : chance(.5) ? 1 : 0;
+    const nTrips = g > 140000 ? 2 + (chance(.5) ? 1 : 0) : g > 70000 ? 1 + (chance(.4) ? 1 : 0) : chance(.5) ? 1 : 0;
     for (let i = 0; i < nTrips; i++) {
-      const [where, booking, local] = pick(TRIPS);
+      const [where, booking, local] = pick(city.trips || TRIPS);
       const start = 20 + Math.floor(rnd() * 300);
-      trips.push({ where, booking, local, start, len: where === 'a cabin weekend' ? 3 : 5 + Math.floor(rnd() * 6) });
+      trips.push({ where, booking, local, start, len: where === 'a cabin weekend' || where === 'Cornwall' ? 3 : 5 + Math.floor(rnd() * 6) });
     }
 
     // Data runs Jan 1 to yesterday; in January/February use all of last year instead.
@@ -128,14 +151,17 @@
     const tripOn = d => trips.find(t => doy(d) >= t.start && doy(d) < t.start + t.len);
 
     const card = [], bank = [];
-    const charge = (d, desc, amt) => card.push({ date: new Date(d), desc, amt: cents(amt) });
+    // Variable spending is priced in US-dollar terms, scaled to the city and the person's pay; fixed prices (gym, subscriptions, fares) are already local.
+    // Lower earners spend less on everything variable, so the year roughly fits the pay.
+    const thrift = Math.min(1, .3 + g / 130000);
+    const charge = (d, desc, amt, fixed) => card.push({ date: new Date(d), desc, amt: cents(fixed ? amt : amt * (city.price || 1) * thrift) });
     const move = (d, desc, amt) => bank.push({ date: new Date(d), desc, amt: cents(amt) });
     const local = d => `${d} ${pick(city.hood)}`;
 
     for (let d = new Date(year, 0, 1); d <= end; d.setDate(d.getDate() + 1)) {
       const dow = d.getDay(), dom = d.getDate(), weekend = dow === 0 || dow === 6, work = hybrid.includes(dow);
-      if (gym && dom === 1) charge(d, gym[0], gym[1]);
-      subs.forEach(([name, price], i) => { if (dom === 3 + i * 3) charge(d, name, price); });
+      if (gym && dom === 1) charge(d, gym[0], gym[1], true);
+      subs.forEach(([name, price], i) => { if (dom === 3 + i * 3) charge(d, name, price, true); });
       for (const t of trips) {
         if (doy(d) === t.start - 45) { charge(d, t.booking[0], between(380, 1300) * wealth); if (t.booking[1]) charge(d, t.booking[1], between(500, 1600) * wealth); }
       }
@@ -143,16 +169,16 @@
       if (trip) { for (let i = 0; i < 2 + Math.floor(rnd() * 4); i++) charge(d, pick(trip.local), between(6, 90) * wealth); continue; }
 
       const rides = work ? 2 : (chance(.55 * h.transit) ? 1 + Math.floor(rnd() * 2) : 0);
-      for (let i = 0; i < rides; i++) charge(d, city.transit[0], city.transit[1]);
+      for (let i = 0; i < rides; i++) charge(d, city.transit[0], city.transit[1], true);
       if (chance((work ? .8 : .4) * h.coffee)) charge(d, pick(city.coffee), between(4.5, 8.5));
       if (work && chance(.7 * h.lunch)) charge(d, pick(city.lunch), between(11, 20));
       if (chance(.15)) charge(d, city.corner, between(4, 15));
-      if (chance((dow === 0 ? .35 : .15) * h.delivery)) charge(d, local(pick(DELIVERY)), between(24, 58));
+      if (chance((dow === 0 ? .35 : .15) * h.delivery)) charge(d, city.delivery ? pick(city.delivery) : local(pick(DELIVERY)), between(24, 58));
       if (dow === 0 && chance(.85)) charge(d, pick(city.grocery), between(45, 140) * (roommates ? .8 : 1));
       if (chance((dow === 5 || dow === 6 ? .4 : dow === 4 ? .2 : .06) * h.dining)) charge(d, pick(city.dinner), between(38, 170) * wealth);
       if (chance((dow >= 4 && dow <= 6 ? .3 : .03) * h.bars)) charge(d, pick(city.bars), between(20, 90));
-      if (chance((weekend ? .22 : .05) * h.rides)) charge(d, pick(['UBER *TRIP HELP.UBER.COM', 'LYFT *RIDE']), between(12, 42));
-      if (chance(.1 * h.shopping)) charge(d, 'AMAZON MKTPL*2K4H71 Amzn.com/bill', between(10, 110));
+      if (chance((weekend ? .22 : .05) * h.rides)) charge(d, pick(city.rides || ['UBER *TRIP HELP.UBER.COM', 'LYFT *RIDE']), between(12, 42));
+      if (chance(.1 * h.shopping)) charge(d, city.amazon || 'AMAZON MKTPL*2K4H71 Amzn.com/bill', between(10, 110));
       if (chance(.03 * h.shopping)) charge(d, local(pick(SHOPS)), between(30, 240) * wealth);
       if (chance(.04)) charge(d, city.pharmacy, between(6, 40));
       if (chance(.05 * h.bars)) charge(d, city.liquor, between(18, 70));
@@ -161,26 +187,29 @@
 
     // Checking: pay, rent, bills, savings, friends, card payments.
     const perCheque = takeHome / 26;
+    // UK salaries land monthly on the 25th, or the Friday before when it falls on a weekend.
+    const payday = d => { const p = new Date(d.getFullYear(), d.getMonth(), 25); const w = p.getDay(); return 25 - (w === 6 ? 1 : w === 0 ? 2 : 0); };
     const bonus = gross > 100000 && chance(.6) ? gross * between(.05, .15) * (1 - taxRate) : 0;
     const invest = Math.max(0, Math.round((takeHome / 12 - rent - 2600 * wealth) * between(.2, .5) / 25) * 25);
     for (let d = new Date(year, 0, 1); d <= end; d.setDate(d.getDate() + 1)) {
       const dom = d.getDate();
-      if (d.getDay() === 5 && Math.round((d - new Date(year, 0, 9)) / 864e5) % 14 === 0) move(d, 'EMPLOYER INC PAYROLL PPD DIR DEP', perCheque);
-      if (bonus && d.getMonth() === 2 && dom === 13) move(d, 'EMPLOYER INC PAYROLL BONUS DIR DEP', bonus);
-      if (dom === 1) move(d, city.country === 'CA' ? 'RENT PAYMENT - PROPERTY MGMT' : 'CLICKPAY RENT PAYMENT', -rent);
+      if (bankFmt.monthly ? dom === payday(d) : d.getDay() === 5 && Math.round((d - new Date(year, 0, 9)) / 864e5) % 14 === 0)
+        move(d, bankFmt.pay, bankFmt.monthly ? takeHome / 12 : perCheque);
+      if (bonus && d.getMonth() === 2 && dom === 13) move(d, bankFmt.bonus, bonus);
+      if (dom === 1) move(d, bankFmt.rent, -rent);
       city.bills.forEach(([name, a, b], i) => { if (dom === 8 + i * 5) move(d, name, -(b ? between(a, b) : a)); });
-      if (invest && dom === 16) move(d, city.country === 'CA' ? 'WEALTHSIMPLE INVEST TFSA' : 'VANGUARD BUY INVESTMENT', -invest);
+      if (invest && dom === 16) move(d, bankFmt.invest, -invest);
       if (!tripOn(d)) {
-        if (chance(.05)) move(d, city.country === 'CA' ? `SEND E-TFR ${pick(NAMES).toUpperCase()}` : `Zelle payment to ${pick(NAMES)}`, -between(15, 120));
-        if (chance(.01)) move(d, 'ATM WITHDRAWAL', -pick([40, 60, 80, 100]));
+        if (chance(.05)) move(d, bankFmt.friend(pick(NAMES)), -between(15, 120));
+        if (chance(.01)) move(d, city.country === 'GB' ? 'CASH WITHDRAWAL' : 'ATM WITHDRAWAL', -pick([40, 60, 80, 100]));
       }
     }
     for (let m = 1; m <= end.getMonth(); m++) {
       const owed = cents(card.filter(t => t.amt > 0 && t.date.getMonth() === m - 1).reduce((a, t) => a + t.amt, 0));
       const due = new Date(year, m, 22);
       if (due > end) break;
-      card.push({ date: due, desc: city.country === 'CA' ? 'PAYMENT - THANK YOU / PAIEMENT - MERCI' : 'AUTOPAY PAYMENT - THANK YOU', amt: -owed });
-      move(due, city.country === 'CA' ? 'ONLINE BANKING PAYMENT - VISA' : 'AMERICAN EXPRESS ACH PMT', -owed);
+      card.push({ date: due, desc: bankFmt.cardPaid, amt: -owed });
+      move(due, bankFmt.bankPay, -owed);
     }
 
     // Write in each bank's export format.
@@ -190,7 +219,20 @@
     const q = x => `"${x.replace(/"/g, '""')}"`;
     let balance = between(2000, 15000) * wealth;
     let files;
-    if (city.country === 'CA') {
+    const dmy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    if (city.country === 'GB') {
+      // Monzo current account export, Amex UK card export (both day-first dates).
+      const typeOf = t => t.amt > 0 ? 'Bacs (Direct Credit)' : /RENT|ISA/.test(t.desc) ? 'Standing order' : /FASTER/.test(t.desc) ? 'Faster payment'
+        : /CASH/.test(t.desc) ? 'Card payment' : 'Direct Debit';
+      const monzo = ['Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description,Category split,Money Out,Money In']
+        .concat(bank.map((t, i) => [`tx_0000${(seed * 7 + i).toString(36).toUpperCase()}`, dmy(t.date), '09:00:00', typeOf(t), q(t.desc.replace(/^FASTER PAYMENT TO /, '')), '', '',
+          t.amt.toFixed(2), 'GBP', t.amt.toFixed(2), 'GBP', '', '', '', q(t.desc), '', t.amt < 0 ? t.amt.toFixed(2) : '', t.amt > 0 ? t.amt.toFixed(2) : ''].join(',')));
+      const amex = card.slice().reverse().map(t => [dmy(t.date), q(t.desc), 'SAMPLE CARDHOLDER', '-31009', t.amt.toFixed(2)].join(','));
+      files = [
+        { name: `monzo-${year}.csv`, text: monzo.join('\n') },
+        { name: `amex-uk-${year}.csv`, text: ['Date,Description,Card Member,Account #,Amount'].concat(amex).join('\n') },
+      ];
+    } else if (city.country === 'CA') {
       const td = bank.map(t => { balance += t.amt; return [mdy(t.date), q(t.desc), t.amt < 0 ? (-t.amt).toFixed(2) : '', t.amt > 0 ? t.amt.toFixed(2) : '', balance.toFixed(2)].join(','); });
       const rbc = ['"Account Type","Account Number","Transaction Date","Cheque Number","Description 1","Description 2","CAD$","USD$"']
         .concat(card.map(t => ['Visa', '4500XXXXXXXX1234', `${t.date.getMonth() + 1}/${t.date.getDate()}/${t.date.getFullYear()}`, '', q(t.desc), '', (-t.amt).toFixed(2), ''].join(',')));
@@ -207,7 +249,7 @@
     const name = pick(NAMES);
     return {
       seed, files,
-      profile: { name, age: 23 + Math.floor(rnd() * 22), job, city: cityName, gross, currency: city.country === 'CA' ? 'CAD' : 'USD', roommates, year },
+      profile: { name, age: 23 + Math.floor(rnd() * 22), job, city: cityName, gross, currency: bankFmt.currency, roommates, year },
     };
   }
 
