@@ -557,8 +557,6 @@ function buildSlides(a) {
   uid = 0;
   const S = [];
   const add = (bg, fg, html, cls = '') => S.push({ bg, fg, html, cls });
-  const top = a.merchants[0];
-  const freq = a.frequent[0];
   const [pName, pDesc, pCat] = persona(a);
   const look = PERSONA_LOOKS[Math.abs(hash(pCat)) % PERSONA_LOOKS.length];
   const catShare = a.cats.find(c => c.name === pCat);
@@ -593,22 +591,6 @@ function buildSlides(a) {
     <div class="kicker rise">Where it went</div>
     <div class="donut rise" style="--conic:conic-gradient(${conic})"><div><b>${pct(segs[0].v, a.total)}</b><span>${esc(segs[0].name)}</span></div></div>
     <ul class="legend rise">${segs.map((s, i) => `<li><i style="background:${cols[i]}"></i><span>${esc(s.name)}</span><b>${money(s.v)}</b></li>`).join('')}</ul>`);
-
-  add(`linear-gradient(165deg, ${C.orange}, #ff5a1f)`, C.ink, `
-    <div class="kicker rise">Your top spot</div>
-    <div class="hero rise">${blob(hash(top.name), C.pink, C.violet)}<h2>${esc(top.name)}</h2></div>
-    <p class="sub rise">${money(top.total)} across ${top.count} ${top.count === 1 ? 'visit' : 'visits'}.</p>
-    <ol class="rank rise">${a.merchants.slice(1, 5).map((m, i) => `<li><span class="n">${i + 2}</span><b>${esc(m.name)}</b><span class="amt">${money(m.total)}</span></li>`).join('')}</ol>`);
-
-  if (freq && freq.count >= 5) {
-    const every = a.days / freq.count;
-    add(`linear-gradient(180deg, ${C.green}, #0fbf63)`, C.ink, `
-      <div class="kicker rise">Couldn't stay away</div>
-      <div class="dots rise">${'<i></i>'.repeat(Math.min(freq.count, 365))}</div>
-      <div class="big rise">${count(freq.count, 'int')}×</div>
-      <h2 class="rise">${esc(freq.name)}</h2>
-      <p class="sub rise">${every < 1.5 ? 'More than once a day.' : `Once every ${every.toFixed(1)} days.`} ${money(freq.total / freq.count, true)} a visit.</p>`);
-  }
 
   add(C.ink, C.paper, `
     <div class="kicker rise">The big one</div>
