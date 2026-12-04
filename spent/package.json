@@ -4,6 +4,7 @@
   "private": true,
   "description": "Year-in-spending story from bank CSV exports. Runs entirely in the browser.",
   "scripts": {
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "record": "node tools/record-story.js"
   }
 }
