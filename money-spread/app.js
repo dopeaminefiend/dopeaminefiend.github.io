@@ -853,7 +853,11 @@ async function loadRandom(seed) {
     state.files.push(f);
   }
   renderFiles();
-  if (EMBED && window.parent !== window) window.parent.postMessage({ type: 'money-spread:person', profile: person.profile, seed: person.seed }, location.origin);
+  announce();
+}
+// Tell the host page (the portfolio) who this is. It also asks with money-spread:hello once it is listening.
+function announce() {
+  if (EMBED && person && window.parent !== window) window.parent.postMessage({ type: 'money-spread:person', profile: person.profile, seed: person.seed }, location.origin);
 }
 function openFirstYear() {
   const a = analyse(allTxns(), +$('#year').value);
@@ -871,6 +875,7 @@ $('#demoRandom').addEventListener('click', () => loadRandom());
       if (e.origin !== location.origin) return;
       if (e.data?.type === 'money-spread:new') loadRandom().then(openFirstYear);
       if (e.data?.type === 'money-spread:restart') show(0);
+      if (e.data?.type === 'money-spread:hello') announce();
     });
     await loadRandom(params.has('seed') ? Number(params.get('seed')) : undefined);
     return openFirstYear();
