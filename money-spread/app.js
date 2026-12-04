@@ -1,9 +1,11 @@
 'use strict';
 /* =============================================================
-   SPENT — client-side bank CSV → year-in-spending story
+   Money Spread: client-side bank CSV → year-in-spending story
    ============================================================= */
 
 const $ = s => document.querySelector(s);
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.documentElement.classList.add('embed');
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOWS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -158,21 +160,21 @@ function ingest(name, text) {
 /* ---------- Categories & merchants ---------- */
 const RULES = [
   ['Savings', /WEALTHSIMPLE|QUESTRADE|\bTFSA\b|\bRRSP\b|\bFHSA\b|\bRESP\b|INVESTMENT|BROKERAGE|ROBINHOOD|VANGUARD|FIDELITY|BETTERMENT|SCHWAB|MUTUAL FUND|TO SAV|TO SAVINGS|\bHYSA\b|MARCUS BY/],
-  ['Transfers', /PAYMENT.{0,12}THANK|PAYMENT RECEIVED|PAIEMENT|AUTOPAY|AUTO PAY|TFR-(TO|FR)|TRANSFER (TO|FROM)|INTERNET TRANSFER|ONLINE TRANSFER|CREDIT CARD PAYMENT|(VISA|MASTERCARD|\bMC\b|AMEX|CARD) PA?YME?NT|\bPYMT\b|MB-CREDIT CARD|ONLINE BANKING PAYMENT.*(VISA|MASTERCARD|AMEX)|ACH PMT|EPAYMENT|\bTFR\b(?!.*E-?TFR)/],
+  ['Transfers', /PAYMENT.{0,12}THANK|PAYMENT RECEIVED|PAIEMENT|AUTOPAY|AUTO PAY|TFR-(TO|FR)|TRANSFER (TO|FROM)|INTERNET TRANSFER|ONLINE TRANSFER|CREDIT CARD PAYMENT|(VISA|MASTERCARD|\bMC\b|AMEX|CARD) PA?YME?NT|\bPYMT\b|MB-CREDIT CARD|ONLINE BANKING PAYMENT.*(VISA|MASTERCARD|AMEX)|ACH PMT|EPAYMENT|(?<!E-)\bTFR\b/],
   ['Income', /PAYROLL|DIRECT DEP|SALARY|\bPAY\b.*DEPOSIT|CRA\b|GST CREDIT|CANADA CHILD|EI CANADA|TAX REFUND|IRS TREAS/],
   ['Delivery', /UBER ?EATS|DOORDASH|SKIP ?THE ?DISHES|SKIPTHEDISHES|GRUBHUB|INSTACART|FOODORA|DELIVEROO|JUST ?EAT|FANTUAN|SEAMLESS|CAVIAR/],
   ['Coffee', /STARBUCKS|TIM HORTON|BALZAC|SECOND CUP|PILOT COFFEE|DINEEN|COFFEE|\bCAFE|CAFÉ|ESPRESSO|DUNKIN|BLUE BOTTLE|\bPRET\b|BREKA|DAVIDSTEA|BUBBLE TEA|CHATIME|COCO FRESH|LA COLOMBE|DEVOCION|GREGORYS/],
-  ['Groceries', /LOBLAW|NO ?FRILLS|SOBEYS|\bMETRO\b|FRESHCO|FOOD BASICS|FARM BOY|LONGO|WHOLE ?FOODS|\bT ?& ?T\b|SUPERSTORE|COSTCO|YOUR INDEPENDENT|ZEHRS|FORTINOS|SAFEWAY|TRADER JOE|KROGER|GROCER|SUPERMARKET|ALDI|TESCO|SAINSBURY|GALLERIA|NATIONS FRESH|ADONIS|PUSATERI|SUMMERHILL MARKET|BULK BARN|WEGMANS|KEY FOOD|MORTON WILLIAMS|WESTSIDE MARKET|GRISTEDES|FAIRWAY|H MART/],
-  ['Transport', /PRESTO|\bTTC\b|GO ?TRANSIT|UP EXPRESS|\bUBER\b|\bLYFT\b|BIKE ?SHARE|GREEN ?P\b|IMPARK|PARKING|\bTRANSIT\b|METROLINX|407 ETR|TAXI|COMMUNAUTO|ZIPCAR|EVO CAR|\bOPUS\b|COMPASS|\bMTA\b|NYCT|OMNY|CITI ?BIKE|\bLIRR\b|METRO-NORTH|NJ TRANSIT|HAMPTON JITNEY|\bREVEL\b/],
+  ['Groceries', /LOBLAW|NO ?FRILLS|SOBEYS|\bMETRO\b|FRESHCO|FOOD BASICS|FARM BOY|LONGO|WHOLE ?FOODS|\bT ?& ?T\b|SUPERSTORE|COSTCO|YOUR INDEPENDENT|ZEHRS|FORTINOS|SAFEWAY|TRADER JOE|KROGER|GROCER|SUPERMARKET|ALDI|TESCO|SAINSBURY|GALLERIA|NATIONS FRESH|ADONIS|PUSATERI|SUMMERHILL MARKET|BULK BARN|WEGMANS|KEY FOOD|MORTON WILLIAMS|WESTSIDE MARKET|GRISTEDES|FAIRWAY|H MART|JEWEL|MARIANO|BI-RITE/],
+  ['Transport', /PRESTO|\bTTC\b|GO ?TRANSIT|UP EXPRESS|\bUBER\b|\bLYFT\b|BIKE ?SHARE|GREEN ?P\b|IMPARK|PARKING|\bTRANSIT\b|METROLINX|407 ETR|TAXI|COMMUNAUTO|ZIPCAR|EVO CAR|\bOPUS\b|COMPASS|\bMTA\b|NYCT|OMNY|CITI ?BIKE|\bLIRR\b|METRO-NORTH|NJ TRANSIT|HAMPTON JITNEY|\bREVEL\b|VENTRA|\bCTA\b|CLIPPER|\bMUNI\b|\bBART\b|SUICA|\bRATP\b|\bSTM\b/],
   ['Fuel', /PETRO|\bESSO\b|\bSHELL\b|PIONEER|ULTRAMAR|HUSKY|CHEVRON|CIRCLE K|\bGAS BAR\b|\bFUEL\b|MOBIL\b/],
-  ['Subscriptions', /SPOTIFY|NETFLIX|DISNEY|CRAVE|PRIME VIDEO|AMAZON PRIME|AMZN PRIME|APPLE\.COM|APPLE MUSIC|ICLOUD|YOUTUBE|GOOGLE ?\*|GOOGLE STORAGE|GOOGLE ONE|PATREON|SUBSTACK|ADOBE|DROPBOX|CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|NOTION|AUDIBLE|\bHBO|PARAMOUNT|\bGYM\b|GOODLIFE|FIT4LESS|EQUINOX|PELOTON|CLASSPASS|DUOLINGO|NYTIMES|GLOBE ?AND ?MAIL|TORONTO STAR|MICROSOFT|XBOX GAME PASS|PLAYSTATION PLUS|NINTENDO ONLINE|TWITCH|\bMUBI\b|TIDAL|SIRIUSXM/],
-  ['Bills', /ROGERS|\bBELL\b|TELUS|\bFIDO\b|KOODO|VIRGIN PLUS|VIRGIN MOBILE|FREEDOM MOBILE|PUBLIC MOBILE|CHATR|HYDRO|ENBRIDGE|INSURANCE|\bINSUR|INTACT|BELAIR|STATE FARM|DESJARDINS INS|SONNET|TEKSAVVY|START\.CA|UTILIT|WATER BILL|PROPERTY TAX|CITY OF|ALECTRA|ENERCARE|RELIANCE|CON ?ED|SPECTRUM|VERIZON|T-MOBILE|AT&T|LEMONADE|OPTIMUM/],
+  ['Subscriptions', /SPOTIFY|NETFLIX|DISNEY|CRAVE|PRIME VIDEO|AMAZON PRIME|AMZN PRIME|APPLE\.COM|APPLE MUSIC|ICLOUD|YOUTUBE|GOOGLE ?\*|GOOGLE STORAGE|GOOGLE ONE|PATREON|SUBSTACK|ADOBE|DROPBOX|CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|NOTION|AUDIBLE|\bHBO|PARAMOUNT|\bGYM\b|GOODLIFE|FIT4LESS|EQUINOX|PELOTON|CLASSPASS|\bFITNESS\b|DUOLINGO|NYTIMES|GLOBE ?AND ?MAIL|TORONTO STAR|MICROSOFT|XBOX GAME PASS|PLAYSTATION PLUS|NINTENDO ONLINE|TWITCH|\bMUBI\b|TIDAL|SIRIUSXM/],
+  ['Bills', /ROGERS|\bBELL\b|TELUS|\bFIDO\b|KOODO|VIRGIN PLUS|VIRGIN MOBILE|FREEDOM MOBILE|PUBLIC MOBILE|CHATR|HYDRO|ENBRIDGE|INSURANCE|\bINSUR|INTACT|BELAIR|STATE FARM|DESJARDINS INS|SONNET|TEKSAVVY|START\.CA|UTILIT|WATER BILL|PROPERTY TAX|CITY OF|ALECTRA|ENERCARE|RELIANCE|CON ?ED|SPECTRUM|VERIZON|T-MOBILE|AT&T|LEMONADE|OPTIMUM|COMED|XFINITY|PG&E|SONIC INTERNET/],
   ['Housing', /\bRENT\b|MORTGAGE|PROPERTY M(GMT|ANAGEMENT)|\bCONDO\b|STRATA|LANDLORD|APARTMENTS|CLICKPAY|BILT RENT/],
-  ['Travel', /AIR CANADA|WESTJET|PORTER AIR|\bFLAIR\b|AIRBNB|EXPEDIA|BOOKING\.COM|HOTEL|MARRIOTT|HILTON|HYATT|VIA RAIL|AIRLINE|AIRWAYS|AIRPORT|HOSTEL|DELTA AIR|UNITED AIR|AMERICAN AIR|SUNWING|AIR TRANSAT|VRBO|BILLY BISHOP|PEARSON|JETBLUE|AMTRAK|LISBOA|LISBON/],
+  ['Travel', /AIR CANADA|WESTJET|PORTER AIR|\bFLAIR\b|AIRBNB|EXPEDIA|BOOKING\.COM|HOTEL|MARRIOTT|HILTON|HYATT|VIA RAIL|AIRLINE|AIRWAYS|AIRPORT|HOSTEL|DELTA AIR|UNITED AIR|AMERICAN AIR|SUNWING|AIR TRANSAT|VRBO|BILLY BISHOP|PEARSON|JETBLUE|AMTRAK|LISBOA|LISBON|AEROMEXICO|AIR FRANCE|CDMX|TOKYO|SHINJUKU|HARAJUKU|PARIS|MONTREAL/],
   ['Entertainment', /CINEPLEX|TICKETMASTER|LIVE NATION|STUBHUB|EVENTBRITE|THEATRE|THEATER|CINEMA|\bSTEAM\b|STEAMGAMES|PLAYSTATION|NINTENDO|MUSEUM|\bROM\b|\bAGO\b|BOWLING|CONCERT|ARENA|ROGERS CENTRE|\bTIFF\b|MASSEY HALL|DANFORTH MUSIC|HISTORY TO|MEOW WOLF|GOLF|KARAOKE|ESCAPE ROOM|RIPLEY|TELECHARGE|BROADWAY|ALAMO DRAFT|\bAMC\b|COMEDY|\bMSG\b|BARCLAYS CENTER/],
-  ['Health', /SHOPPERS|REXALL|PHARM|DRUG MART|DENTAL|DENTIST|CLINIC|PHYSIO|MASSAGE|OPTOM|HOSPITAL|MEDICAL|LONDON DRUGS|WELL\.CA|CHIRO|THERAP|PSYCH|OPTICAL|LENSCRAFTERS/],
-  ['Bars', /\bBAR\b|\bPUB\b|TAVERN|BREWERY|BREWING|\bLCBO\b|BEER STORE|WINE RACK|\bSAQ\b|LOUNGE|SPIRITS|\bBEVERAGE|CIDERY|DISTILL|BARCADE|WINES|LIQUOR/],
-  ['Dining', /RESTAURANT|RESTO|GRILL|KITCHEN|PIZZA|PIZZERIA|SUSHI|BURGER|MCDONALD|\bA ?& ?W\b|WENDY|SUBWAY|CHIPOTLE|\bPHO\b|RAMEN|TACO|THAI|NOODLE|DINER|BISTRO|EATERY|POPEYES|\bKFC\b|HARVEY|OSMOW|FRESHII|BURRITO|SHAWARMA|POUTIN|\bBBQ\b|DOMINO|PANERA|NANDO|ST-HUBERT|EARLS|\bJOEY\b|CACTUS CLUB|KELSEY|MILESTONES|^TST[-* ]|BAKERY|BAGEL|DUMPLING|POKE|CHICKEN|DONUT|DOUGHNUT|GELATO|ICE CREAM|TIM HORTON|FAST FOOD|BENTO|DIM SUM|PATTY|JERK|ROTI|SWEETGREEN|\bDIG\b|\bCAVA\b|SHAKE SHACK|FOOD/],
+  ['Health', /SHOPPERS|REXALL|PHARM|DRUG MART|DENTAL|DENTIST|CLINIC|PHYSIO|MASSAGE|OPTOM|HOSPITAL|MEDICAL|LONDON DRUGS|WELL\.CA|CHIRO|THERAP|PSYCH|OPTICAL|LENSCRAFTERS|WALGREENS/],
+  ['Bars', /\bBAR\b|\bPUB\b|TAVERN|BREWERY|BREWING|\bLCBO\b|BEER STORE|WINE RACK|\bSAQ\b|LOUNGE|SPIRITS|\bBEVERAGE|CIDERY|DISTILL|BARCADE|WINES|\bWINE\b|LIQUOR/],
+  ['Dining', /RESTAURANT|RESTO|GRILL|KITCHEN|PIZZA|PIZZERIA|SUSHI|BURGER|MCDONALD|\bA ?& ?W\b|WENDY|SUBWAY|CHIPOTLE|\bPHO\b|RAMEN|TACO|THAI|NOODLE|DINER|BISTRO|EATERY|POPEYES|\bKFC\b|HARVEY|OSMOW|FRESHII|BURRITO|SHAWARMA|POUTIN|\bBBQ\b|DOMINO|PANERA|NANDO|ST-HUBERT|EARLS|\bJOEY\b|CACTUS CLUB|KELSEY|MILESTONES|^TST[-* ]|BAKERY|BAGEL|DUMPLING|POKE|CHICKEN|DONUT|DOUGHNUT|GELATO|ICE CREAM|TIM HORTON|FAST FOOD|BENTO|DIM SUM|PATTY|JERK|ROTI|SWEETGREEN|\bDIG\b|\bCAVA\b|SHAKE SHACK|TAQUERIA|HOT DOG|PORTILLO|FOOD/],
   ['Shopping', /AMAZON|AMZN|WALMART|WAL-MART|TARGET|CANADIAN TIRE|BEST BUY|\bIKEA\b|WINNERS|HOMESENSE|MARSHALLS|\bH ?& ?M\b|\bZARA\b|UNIQLO|SIMONS|HUDSON'?S BAY|THE BAY|SPORT ?CHEK|\bNIKE\b|ADIDAS|LULULEMON|APPLE STORE|INDIGO|CHAPTERS|DOLLARAMA|SEPHORA|ARITZIA|\bEBAY\b|\bETSY\b|SHEIN|\bTEMU\b|ALIEXPRESS|\bSHOP\b|SHOPIFY|HOME DEPOT|\bLOWE|STAPLES|\bMEC\b|\bROOTS\b|\bGAP\b|OLD NAVY|ARDENE|SSENSE|\bALDO\b|STORE|BOUTIQUE|APPAREL|CLOTHING|HARDWARE|MUJI|STRUCTUBE|EB GAMES|LEGO|EVERLANE|J\.? ?CREW|AESOP|ZOLA/],
   ['Cash', /\bATM\b|\bABM\b|CASH WITHDRAWAL|CASH ADV/],
   ['E-Transfers', /E-?TRANSFER|E-?TFR|\bINTERAC\b|ZELLE|VENMO|CASH ?APP|PAYPAL/],
@@ -199,7 +201,7 @@ const ALIASES = [
   [/VERIZON/, 'Verizon'], [/SPECTRUM/, 'Spectrum'], [/CLICKPAY|BILT RENT/, 'Rent'], [/NYTIMES/, 'New York Times'], [/CITI ?BIKE/, 'Citi Bike'],
   [/\bCVS\b/, 'CVS'], [/JOE COFFEE/, 'Joe Coffee'], [/LA COLOMBE/, 'La Colombe'], [/DELTA AIR/, 'Delta'], [/JETBLUE/, 'JetBlue'], [/YOUTUBE/, 'YouTube'], [/OPENAI|CHATGPT/, 'ChatGPT'], [/ANTHROPIC|CLAUDE\.AI/, 'Claude'],
 ];
-const CITIES = /\s+(TORONTO|TORONT|TORONTO ON|MISSISSAUGA|NORTH YORK|SCARBOROUGH|ETOBICOKE|YORK|EAST YORK|VAUGHAN|MARKHAM|BRAMPTON|RICHMOND HILL|OAKVILLE|HAMILTON|OTTAWA|MONTREAL|VANCOUVER|CALGARY|EDMONTON|WINNIPEG|HALIFAX|LONDON|WATERLOO|KITCHENER|TOR|NEW YORK|BROOKLYN|QUEENS|LONG ISLAND CITY|JERSEY CITY|HUDSON)$/;
+const CITIES = /\s+(TORONTO|TORONT|TORONTO ON|MISSISSAUGA|NORTH YORK|SCARBOROUGH|ETOBICOKE|YORK|EAST YORK|VAUGHAN|MARKHAM|BRAMPTON|RICHMOND HILL|OAKVILLE|HAMILTON|OTTAWA|MONTREAL|VANCOUVER|CALGARY|EDMONTON|WINNIPEG|HALIFAX|LONDON|WATERLOO|KITCHENER|TOR|NEW YORK|BROOKLYN|QUEENS|LONG ISLAND CITY|JERSEY CITY|HUDSON|CHICAGO|SAN FRANCISCO|SF|CDMX|TOKYO|PARIS|MONTREAL)$/;
 const titleCase = s => s.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (_, a, b) => a.toUpperCase() + b).replace(/\b(Ttc|Lcbo|Atm|Abm|Usa|Bbq|Kfc|Mec|Hmv)\b/g, w => w.toUpperCase());
 function cleanMerchant(desc) {
   let s = desc.toUpperCase();
@@ -209,7 +211,7 @@ function cleanMerchant(desc) {
   s = s.split(/\s{2,}/)[0];
   s = s.replace(/\s*[#*]\s*[\w-]*\d.*$/, '');
   s = s.replace(/\s+\d[\d\-]{2,}.*$/, '');
-  s = s.replace(/\s+(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|CA|CAN|US|USA|NY|NJ|WA)$/, '');
+  s = s.replace(/\s+(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|CA|CAN|US|USA|NY|NJ|WA|IL)$/, '');
   s = s.replace(CITIES, '');
   s = s.replace(/\.(COM|CA|NET)\b.*$/, '');
   s = s.replace(/[^\w&' .-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -656,7 +658,7 @@ function buildSlides(a) {
   add(C.ink, C.paper, `
     <div class="card rise" style="background:${MESH}">
       ${flower(8, C.acid, C.orange, 'mini')}
-      <div class="top">SPENT<span>${a.year}</span></div>
+      <div class="top">Money Spread<span>${a.year}</span></div>
       <div class="grid">
         <div class="wide"><div class="k">Total spent</div><div class="v xl">${money(a.total)}</div></div>
         <div><div class="k">Purchases</div><div class="v">${a.spend.length.toLocaleString()}</div></div>
@@ -670,7 +672,7 @@ function buildSlides(a) {
     <div class="row-actions rise">
       <button class="btn" data-act="save">Save image</button>
       <button class="btn btn--ghost" data-act="restart">Replay</button>
-      <button class="btn btn--ghost" data-act="close">Done</button>
+      ${EMBED ? '<button class="btn btn--ghost" data-act="new">New person</button>' : '<button class="btn btn--ghost" data-act="close">Done</button>'}
     </div>`, 'summary');
 
   return S;
@@ -733,6 +735,7 @@ $('#stage').addEventListener('click', e => {
     if (act.dataset.act === 'save') saveImage(story.a);
     if (act.dataset.act === 'restart') show(0);
     if (act.dataset.act === 'close') closeStory();
+    if (act.dataset.act === 'new') loadRandom().then(openFirstYear);
     return;
   }
   if (e.target.closest('#close')) return closeStory();
@@ -789,7 +792,7 @@ async function saveImage(a) {
   const fit = (t, size, maxW, w = 800) => { let s = size; do { x.font = `${w} ${s}px ${D}`; s -= 4; } while (x.measureText(t).width > maxW && s > 28); };
   const label = (t, px, y) => { x.font = `700 28px ${M}`; x.globalAlpha = .85; x.fillText(t.toUpperCase(), px, y); x.globalAlpha = 1; };
 
-  fit('SPENT', 210, 700); x.fillText('SPENT', P - 8, 330);
+  fit('Money Spread', 150, W - P * 2); x.fillText('Money Spread', P - 4, 330);
   x.font = `700 40px ${M}`; x.fillText(String(a.year), P, 400);
 
   label('Total spent', P, 600);
@@ -811,9 +814,9 @@ async function saveImage(a) {
   fit(pName, 100, W - P * 2); x.fillText(pName, P, 1790);
 
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const file = new File([blob], `spent-${a.year}.png`, { type: 'image/png' });
+  const file = new File([blob], `money-spread-${a.year}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ files: [file], title: `SPENT ${a.year}` }); return; } catch (_) { /* fall back to download */ }
+    try { await navigator.share({ files: [file], title: `Money Spread ${a.year}` }); return; } catch (_) { /* fall back to download */ }
   }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -837,13 +840,44 @@ async function loadNYC() {
 }
 $('#demoNyc').addEventListener('click', () => loadNYC().catch(e => alert(`Could not load sample: ${e.message}`)));
 
-// ?demo opens the story with the Toronto sample, ?demo=nyc with the NYC one.
-(async () => {
-  const demo = new URLSearchParams(location.search).get('demo');
-  if (demo === null) return;
-  if (demo === 'nyc') await loadNYC(); else $('#demo').click();
+// A made-up person with a random year of spending (random-person.js).
+let person = null;
+async function loadRandom(seed) {
+  person = MoneySpreadPeople.makePerson(seed ?? Math.floor(Math.random() * 2 ** 31));
+  state.files = state.files.filter(f => !f.sample);
+  for (const { name, text } of person.files) {
+    const f = ingest(name, text);
+    f.sample = true;
+    f.minD = new Date(Math.min(...f.txns.map(t => t.date)));
+    f.maxD = new Date(Math.max(...f.txns.map(t => t.date)));
+    state.files.push(f);
+  }
+  renderFiles();
+  if (EMBED && window.parent !== window) window.parent.postMessage({ type: 'money-spread:person', profile: person.profile, seed: person.seed }, location.origin);
+}
+function openFirstYear() {
   const a = analyse(allTxns(), +$('#year').value);
   if (a) openStory(a);
+}
+$('#demoRandom').addEventListener('click', () => loadRandom());
+
+// ?demo opens the Toronto sample, ?demo=nyc the NYC one, ?demo=random a made-up person.
+// ?embed (with optional &seed=) is the portfolio version: straight into a random person's story.
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const demo = params.get('demo');
+  if (EMBED) {
+    window.addEventListener('message', e => {
+      if (e.origin !== location.origin) return;
+      if (e.data?.type === 'money-spread:new') loadRandom().then(openFirstYear);
+      if (e.data?.type === 'money-spread:restart') show(0);
+    });
+    await loadRandom(params.has('seed') ? Number(params.get('seed')) : undefined);
+    return openFirstYear();
+  }
+  if (demo === null) return;
+  if (demo === 'nyc') await loadNYC(); else if (demo === 'random') await loadRandom(); else $('#demo').click();
+  openFirstYear();
 })();
 
-window.SPENT = { ingest, analyse, categorise, cleanMerchant, sampleCSV, allTxns, state, openStory, show };
+window.MoneySpread = { loadRandom, get person() { return person; }, ingest, analyse, categorise, cleanMerchant, sampleCSV, allTxns, state, openStory, show };

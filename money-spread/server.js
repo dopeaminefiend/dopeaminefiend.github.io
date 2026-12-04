@@ -20,4 +20,4 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(buf);
   });
-}).listen(port, () => console.log(`SPENT dev server: http://localhost:${port}  (sample data: /?demo)`));
+}).listen(port, () => console.log(`Money Spread dev server: http://localhost:${port}  (sample data: /?demo)`));

@@ -37,8 +37,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .intro { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: clamp(40px, 9vw, 96px) 16px 64px; }
 .wordmark {
   font-weight: 800;
-  font-size: clamp(5rem, 24vw, 11rem);
-  line-height: .82; letter-spacing: -.06em;
+  font-size: clamp(4rem, 19vw, 9rem);
+  line-height: .84; letter-spacing: -.06em;
   background: linear-gradient(95deg, var(--acid) 5%, var(--pink) 45%, var(--orange) 90%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
@@ -219,7 +219,7 @@ details li { margin-bottom: 6px; }
 .card { position: relative; width: 100%; text-align: left; border-radius: 22px; padding: 22px 20px; color: var(--paper); overflow: hidden; display: grid; gap: 14px; }
 .card::after { content: ''; position: absolute; inset: 0; background-image: var(--grain); opacity: .3; mix-blend-mode: overlay; pointer-events: none; }
 .card .flower.mini { position: absolute; width: 190px; right: -50px; top: -50px; opacity: .95; }
-.card .top { position: relative; font-weight: 800; font-size: 2.4rem; letter-spacing: -.05em; line-height: 1; display: flex; gap: 10px; align-items: baseline; }
+.card .top { position: relative; font-weight: 800; font-size: clamp(1.7rem, 8vw, 2.4rem); white-space: nowrap; letter-spacing: -.05em; line-height: 1; display: flex; gap: 10px; align-items: baseline; }
 .card .top span { font: 700 1rem var(--mono); letter-spacing: 0; }
 .card .grid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .card .k { font: 700 .62rem var(--mono); text-transform: uppercase; letter-spacing: .14em; opacity: .85; }
@@ -235,3 +235,13 @@ details li { margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Embedded (portfolio phone frame): story only, full bleed ---------- */
+.embed body { background: #000; }
+.embed body::after, .embed .intro { display: none; }
+.embed .story { background: #000; }
+.embed .stage { width: 100%; height: 100%; max-width: none; border-radius: 0; }
+.embed .close { display: none; }
+.embed .bars { padding-top: max(52px, env(safe-area-inset-top)); }
+.embed .slide { padding-top: 92px; }
+.embed .summary { padding-top: 84px; }

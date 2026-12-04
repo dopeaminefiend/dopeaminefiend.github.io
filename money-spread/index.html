@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>SPENT</title>
+<title>Money Spread</title>
 <meta name="description" content="Drop in your bank CSV exports and get your year in spending as a story. Runs entirely in your browser. Nothing is uploaded.">
 <meta name="theme-color" content="#0b0b0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
 <body>
 
 <main class="intro" id="intro">
-  <h1 class="wordmark">SPENT</h1>
+  <h1 class="wordmark">Money<br>Spread</h1>
   <p class="lede">Your year in money, told like a story. Export your transactions from your bank as CSV, drop them here, and tap through where it all went.</p>
 
   <label class="drop" id="drop">
@@ -26,6 +26,7 @@
   <div class="row-actions">
     <button class="btn btn--ghost" id="demo" type="button">Sample: Toronto</button>
     <button class="btn btn--ghost" id="demoNyc" type="button">Sample: NYC tech, $200k</button>
+    <button class="btn btn--ghost" id="demoRandom" type="button">Sample: random person</button>
   </div>
 
   <div class="files" id="files" hidden></div>
@@ -63,6 +64,7 @@
   </div>
 </div>
 
+<script src="random-person.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

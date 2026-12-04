@@ -8,7 +8,7 @@
  * npx playwright install chromium) and ffmpeg on PATH.
  * Usage: npm run record -- [url] [seconds-per-slide]
  *   default url: http://localhost:3001/?demo=nyc   default seconds: 5
- * Output: out/spent-01.mp4 ... and out/spent-full-story.mp4
+ * Output: out/money-spread-01.mp4 ... and out/money-spread-full-story.mp4
  */
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -20,7 +20,7 @@ const url = process.argv[2] || 'http://localhost:3001/?demo=nyc';
 const secs = Number(process.argv[3] || 5);
 const FPS = 30, DT = 1000 / FPS;
 const outDir = path.join(__dirname, '..', 'out');
-const frameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spent-frames-'));
+const frameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'money-spread-frames-'));
 fs.mkdirSync(outDir, { recursive: true });
 
 (async () => {
@@ -35,7 +35,7 @@ fs.mkdirSync(outDir, { recursive: true });
   const clips = [];
   for (let i = 0; i < count; i++) {
     const tag = String(i + 1).padStart(2, '0');
-    await page.evaluate(i => { window.__seen = new Map(); window.__t = 0; SPENT.show(i); }, i);
+    await page.evaluate(i => { window.__seen = new Map(); window.__t = 0; MoneySpread.show(i); }, i);
     for (let f = 0; f < Math.round(secs * FPS); f++) {
       await page.clock.runFor(DT);
       await page.evaluate(dt => {
@@ -47,7 +47,7 @@ fs.mkdirSync(outDir, { recursive: true });
       }, DT);
       await page.screenshot({ path: path.join(frameDir, `s${tag}_${String(f).padStart(4, '0')}.png`) });
     }
-    const clip = path.join(outDir, `spent-${tag}.mp4`);
+    const clip = path.join(outDir, `money-spread-${tag}.mp4`);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(frameDir, `s${tag}_%04d.png`),
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', clip]);
     clips.push(clip);
@@ -56,7 +56,7 @@ fs.mkdirSync(outDir, { recursive: true });
   await browser.close();
   const list = path.join(frameDir, 'concat.txt');
   fs.writeFileSync(list, clips.map(c => `file '${c}'`).join('\n'));
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', path.join(outDir, 'spent-full-story.mp4')]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', path.join(outDir, 'money-spread-full-story.mp4')]);
   fs.rmSync(frameDir, { recursive: true, force: true });
-  console.log(`full story → ${path.relative(process.cwd(), path.join(outDir, 'spent-full-story.mp4'))}`);
+  console.log(`full story → ${path.relative(process.cwd(), path.join(outDir, 'money-spread-full-story.mp4'))}`);
 })();
