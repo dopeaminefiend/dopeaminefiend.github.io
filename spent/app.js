@@ -96,7 +96,9 @@ function detect(rows) {
     s.date = find(/trans.*date|^date$/);
     if (s.date < 0) s.date = find(/date/, /post/);
     if (s.date < 0) s.date = find(/date/);
-    s.desc = h.map((c, i) => /desc|merchant|payee|name|memo|detail|narrat|particular|transaction$|^transaction |reference/.test(c) && !/date|account|amount|type|number/.test(c) ? i : -1).filter(i => i >= 0);
+    const textCols = re => h.map((c, i) => re.test(c) && !/date|account|amount|type|number|member|category/.test(c) ? i : -1).filter(i => i >= 0);
+    s.desc = textCols(/desc|merchant|payee|narrat|particular/);
+    if (!s.desc.length) s.desc = textCols(/name|memo|detail|transaction$|^transaction |reference/);
     s.debit = find(/debit|withdraw|money out|paid out|outflow/, /credit/);
     s.credit = find(/credit|deposit|money in|paid in|inflow/, /card|debit/);
     s.amount = find(/amount|^cad|value/, /usd|balance/);
@@ -155,23 +157,23 @@ function ingest(name, text) {
 
 /* ---------- Categories & merchants ---------- */
 const RULES = [
-  ['Transfers', /PAYMENT.{0,12}THANK|PAYMENT RECEIVED|PAIEMENT|AUTOPAY|AUTO PAY|TFR-(TO|FR)|TRANSFER (TO|FROM)|INTERNET TRANSFER|ONLINE TRANSFER|CREDIT CARD PAYMENT|(VISA|MASTERCARD|\bMC\b|AMEX|CARD) PA?YME?NT|\bPYMT\b|MB-CREDIT CARD|ONLINE BANKING PAYMENT.*(VISA|MASTERCARD|AMEX)|SAVINGS TRANSFER|\bTFR\b(?!.*E-?TFR)/],
-  ['Savings', /WEALTHSIMPLE|QUESTRADE|\bTFSA\b|\bRRSP\b|\bFHSA\b|\bRESP\b|INVESTMENT|BROKERAGE|ROBINHOOD|VANGUARD|MUTUAL FUND/],
-  ['Income', /PAYROLL|DIRECT DEP|SALARY|\bPAY\b.*DEPOSIT|CRA\b|GST CREDIT|CANADA CHILD|EI CANADA|TAX REFUND/],
-  ['Delivery', /UBER ?EATS|DOORDASH|SKIP ?THE ?DISHES|SKIPTHEDISHES|GRUBHUB|INSTACART|FOODORA|DELIVEROO|JUST ?EAT|FANTUAN/],
-  ['Coffee', /STARBUCKS|TIM HORTON|BALZAC|SECOND CUP|PILOT COFFEE|DINEEN|COFFEE|\bCAFE|CAFÉ|ESPRESSO|DUNKIN|BLUE BOTTLE|\bPRET\b|BREKA|DAVIDSTEA|BUBBLE TEA|CHATIME|COCO FRESH/],
-  ['Groceries', /LOBLAW|NO ?FRILLS|SOBEYS|\bMETRO\b|FRESHCO|FOOD BASICS|FARM BOY|LONGO|WHOLE ?FOODS|\bT ?& ?T\b|SUPERSTORE|COSTCO|YOUR INDEPENDENT|ZEHRS|FORTINOS|SAFEWAY|TRADER JOE|KROGER|GROCER|SUPERMARKET|ALDI|TESCO|SAINSBURY|GALLERIA|NATIONS FRESH|ADONIS|PUSATERI|SUMMERHILL MARKET|BULK BARN/],
-  ['Transport', /PRESTO|\bTTC\b|GO ?TRANSIT|UP EXPRESS|\bUBER\b|\bLYFT\b|BIKE ?SHARE|GREEN ?P\b|IMPARK|PARKING|\bTRANSIT\b|METROLINX|407 ETR|TAXI|COMMUNAUTO|ZIPCAR|EVO CAR|\bOPUS\b|COMPASS/],
+  ['Savings', /WEALTHSIMPLE|QUESTRADE|\bTFSA\b|\bRRSP\b|\bFHSA\b|\bRESP\b|INVESTMENT|BROKERAGE|ROBINHOOD|VANGUARD|FIDELITY|BETTERMENT|SCHWAB|MUTUAL FUND|TO SAV|TO SAVINGS|\bHYSA\b|MARCUS BY/],
+  ['Transfers', /PAYMENT.{0,12}THANK|PAYMENT RECEIVED|PAIEMENT|AUTOPAY|AUTO PAY|TFR-(TO|FR)|TRANSFER (TO|FROM)|INTERNET TRANSFER|ONLINE TRANSFER|CREDIT CARD PAYMENT|(VISA|MASTERCARD|\bMC\b|AMEX|CARD) PA?YME?NT|\bPYMT\b|MB-CREDIT CARD|ONLINE BANKING PAYMENT.*(VISA|MASTERCARD|AMEX)|ACH PMT|EPAYMENT|\bTFR\b(?!.*E-?TFR)/],
+  ['Income', /PAYROLL|DIRECT DEP|SALARY|\bPAY\b.*DEPOSIT|CRA\b|GST CREDIT|CANADA CHILD|EI CANADA|TAX REFUND|IRS TREAS/],
+  ['Delivery', /UBER ?EATS|DOORDASH|SKIP ?THE ?DISHES|SKIPTHEDISHES|GRUBHUB|INSTACART|FOODORA|DELIVEROO|JUST ?EAT|FANTUAN|SEAMLESS|CAVIAR/],
+  ['Coffee', /STARBUCKS|TIM HORTON|BALZAC|SECOND CUP|PILOT COFFEE|DINEEN|COFFEE|\bCAFE|CAFÉ|ESPRESSO|DUNKIN|BLUE BOTTLE|\bPRET\b|BREKA|DAVIDSTEA|BUBBLE TEA|CHATIME|COCO FRESH|LA COLOMBE|DEVOCION|GREGORYS/],
+  ['Groceries', /LOBLAW|NO ?FRILLS|SOBEYS|\bMETRO\b|FRESHCO|FOOD BASICS|FARM BOY|LONGO|WHOLE ?FOODS|\bT ?& ?T\b|SUPERSTORE|COSTCO|YOUR INDEPENDENT|ZEHRS|FORTINOS|SAFEWAY|TRADER JOE|KROGER|GROCER|SUPERMARKET|ALDI|TESCO|SAINSBURY|GALLERIA|NATIONS FRESH|ADONIS|PUSATERI|SUMMERHILL MARKET|BULK BARN|WEGMANS|KEY FOOD|MORTON WILLIAMS|WESTSIDE MARKET|GRISTEDES|FAIRWAY|H MART/],
+  ['Transport', /PRESTO|\bTTC\b|GO ?TRANSIT|UP EXPRESS|\bUBER\b|\bLYFT\b|BIKE ?SHARE|GREEN ?P\b|IMPARK|PARKING|\bTRANSIT\b|METROLINX|407 ETR|TAXI|COMMUNAUTO|ZIPCAR|EVO CAR|\bOPUS\b|COMPASS|\bMTA\b|NYCT|OMNY|CITI ?BIKE|\bLIRR\b|METRO-NORTH|NJ TRANSIT|HAMPTON JITNEY|\bREVEL\b/],
   ['Fuel', /PETRO|\bESSO\b|\bSHELL\b|PIONEER|ULTRAMAR|HUSKY|CHEVRON|CIRCLE K|\bGAS BAR\b|\bFUEL\b|MOBIL\b/],
   ['Subscriptions', /SPOTIFY|NETFLIX|DISNEY|CRAVE|PRIME VIDEO|AMAZON PRIME|AMZN PRIME|APPLE\.COM|APPLE MUSIC|ICLOUD|YOUTUBE|GOOGLE ?\*|GOOGLE STORAGE|GOOGLE ONE|PATREON|SUBSTACK|ADOBE|DROPBOX|CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|NOTION|AUDIBLE|\bHBO|PARAMOUNT|\bGYM\b|GOODLIFE|FIT4LESS|EQUINOX|PELOTON|CLASSPASS|DUOLINGO|NYTIMES|GLOBE ?AND ?MAIL|TORONTO STAR|MICROSOFT|XBOX GAME PASS|PLAYSTATION PLUS|NINTENDO ONLINE|TWITCH|\bMUBI\b|TIDAL|SIRIUSXM/],
-  ['Bills', /ROGERS|\bBELL\b|TELUS|\bFIDO\b|KOODO|VIRGIN PLUS|VIRGIN MOBILE|FREEDOM MOBILE|PUBLIC MOBILE|CHATR|HYDRO|ENBRIDGE|INSURANCE|\bINSUR|INTACT|BELAIR|STATE FARM|DESJARDINS INS|SONNET|TEKSAVVY|START\.CA|UTILIT|WATER BILL|PROPERTY TAX|CITY OF|ALECTRA|ENERCARE|RELIANCE/],
-  ['Housing', /\bRENT\b|MORTGAGE|PROPERTY M(GMT|ANAGEMENT)|\bCONDO\b|STRATA|LANDLORD|APARTMENTS/],
-  ['Travel', /AIR CANADA|WESTJET|PORTER AIR|\bFLAIR\b|AIRBNB|EXPEDIA|BOOKING\.COM|HOTEL|MARRIOTT|HILTON|HYATT|VIA RAIL|AIRLINE|AIRWAYS|AIRPORT|HOSTEL|DELTA AIR|UNITED AIR|AMERICAN AIR|SUNWING|AIR TRANSAT|VRBO|BILLY BISHOP|PEARSON/],
-  ['Entertainment', /CINEPLEX|TICKETMASTER|LIVE NATION|STUBHUB|EVENTBRITE|THEATRE|THEATER|CINEMA|\bSTEAM\b|STEAMGAMES|PLAYSTATION|NINTENDO|MUSEUM|\bROM\b|\bAGO\b|BOWLING|CONCERT|ARENA|ROGERS CENTRE|\bTIFF\b|MASSEY HALL|DANFORTH MUSIC|HISTORY TO|MEOW WOLF|GOLF|KARAOKE|ESCAPE ROOM|RIPLEY/],
+  ['Bills', /ROGERS|\bBELL\b|TELUS|\bFIDO\b|KOODO|VIRGIN PLUS|VIRGIN MOBILE|FREEDOM MOBILE|PUBLIC MOBILE|CHATR|HYDRO|ENBRIDGE|INSURANCE|\bINSUR|INTACT|BELAIR|STATE FARM|DESJARDINS INS|SONNET|TEKSAVVY|START\.CA|UTILIT|WATER BILL|PROPERTY TAX|CITY OF|ALECTRA|ENERCARE|RELIANCE|CON ?ED|SPECTRUM|VERIZON|T-MOBILE|AT&T|LEMONADE|OPTIMUM/],
+  ['Housing', /\bRENT\b|MORTGAGE|PROPERTY M(GMT|ANAGEMENT)|\bCONDO\b|STRATA|LANDLORD|APARTMENTS|CLICKPAY|BILT RENT/],
+  ['Travel', /AIR CANADA|WESTJET|PORTER AIR|\bFLAIR\b|AIRBNB|EXPEDIA|BOOKING\.COM|HOTEL|MARRIOTT|HILTON|HYATT|VIA RAIL|AIRLINE|AIRWAYS|AIRPORT|HOSTEL|DELTA AIR|UNITED AIR|AMERICAN AIR|SUNWING|AIR TRANSAT|VRBO|BILLY BISHOP|PEARSON|JETBLUE|AMTRAK|LISBOA|LISBON/],
+  ['Entertainment', /CINEPLEX|TICKETMASTER|LIVE NATION|STUBHUB|EVENTBRITE|THEATRE|THEATER|CINEMA|\bSTEAM\b|STEAMGAMES|PLAYSTATION|NINTENDO|MUSEUM|\bROM\b|\bAGO\b|BOWLING|CONCERT|ARENA|ROGERS CENTRE|\bTIFF\b|MASSEY HALL|DANFORTH MUSIC|HISTORY TO|MEOW WOLF|GOLF|KARAOKE|ESCAPE ROOM|RIPLEY|TELECHARGE|BROADWAY|ALAMO DRAFT|\bAMC\b|COMEDY|\bMSG\b|BARCLAYS CENTER/],
   ['Health', /SHOPPERS|REXALL|PHARM|DRUG MART|DENTAL|DENTIST|CLINIC|PHYSIO|MASSAGE|OPTOM|HOSPITAL|MEDICAL|LONDON DRUGS|WELL\.CA|CHIRO|THERAP|PSYCH|OPTICAL|LENSCRAFTERS/],
-  ['Bars', /\bBAR\b|\bPUB\b|TAVERN|BREWERY|BREWING|\bLCBO\b|BEER STORE|WINE RACK|\bSAQ\b|LOUNGE|SPIRITS|\bBEVERAGE|CIDERY|DISTILL/],
-  ['Dining', /RESTAURANT|RESTO|GRILL|KITCHEN|PIZZA|SUSHI|BURGER|MCDONALD|\bA ?& ?W\b|WENDY|SUBWAY|CHIPOTLE|\bPHO\b|RAMEN|TACO|THAI|NOODLE|DINER|BISTRO|EATERY|POPEYES|\bKFC\b|HARVEY|OSMOW|FRESHII|BURRITO|SHAWARMA|POUTIN|\bBBQ\b|DOMINO|PANERA|NANDO|ST-HUBERT|EARLS|\bJOEY\b|CACTUS CLUB|KELSEY|MILESTONES|^TST[-* ]|BAKERY|BAGEL|DUMPLING|POKE|CHICKEN|DONUT|DOUGHNUT|GELATO|ICE CREAM|TIM HORTON|FAST FOOD|BENTO|DIM SUM|PATTY|JERK|ROTI|FOOD/],
-  ['Shopping', /AMAZON|AMZN|WALMART|WAL-MART|TARGET|CANADIAN TIRE|BEST BUY|\bIKEA\b|WINNERS|HOMESENSE|MARSHALLS|\bH ?& ?M\b|\bZARA\b|UNIQLO|SIMONS|HUDSON'?S BAY|THE BAY|SPORT ?CHEK|\bNIKE\b|ADIDAS|LULULEMON|APPLE STORE|INDIGO|CHAPTERS|DOLLARAMA|SEPHORA|ARITZIA|\bEBAY\b|\bETSY\b|SHEIN|\bTEMU\b|ALIEXPRESS|\bSHOP\b|SHOPIFY|HOME DEPOT|\bLOWE|STAPLES|\bMEC\b|\bROOTS\b|\bGAP\b|OLD NAVY|ARDENE|SSENSE|\bALDO\b|STORE|BOUTIQUE|APPAREL|CLOTHING|HARDWARE|MUJI|STRUCTUBE|EB GAMES|LEGO/],
+  ['Bars', /\bBAR\b|\bPUB\b|TAVERN|BREWERY|BREWING|\bLCBO\b|BEER STORE|WINE RACK|\bSAQ\b|LOUNGE|SPIRITS|\bBEVERAGE|CIDERY|DISTILL|BARCADE|WINES|LIQUOR/],
+  ['Dining', /RESTAURANT|RESTO|GRILL|KITCHEN|PIZZA|PIZZERIA|SUSHI|BURGER|MCDONALD|\bA ?& ?W\b|WENDY|SUBWAY|CHIPOTLE|\bPHO\b|RAMEN|TACO|THAI|NOODLE|DINER|BISTRO|EATERY|POPEYES|\bKFC\b|HARVEY|OSMOW|FRESHII|BURRITO|SHAWARMA|POUTIN|\bBBQ\b|DOMINO|PANERA|NANDO|ST-HUBERT|EARLS|\bJOEY\b|CACTUS CLUB|KELSEY|MILESTONES|^TST[-* ]|BAKERY|BAGEL|DUMPLING|POKE|CHICKEN|DONUT|DOUGHNUT|GELATO|ICE CREAM|TIM HORTON|FAST FOOD|BENTO|DIM SUM|PATTY|JERK|ROTI|SWEETGREEN|\bDIG\b|\bCAVA\b|SHAKE SHACK|FOOD/],
+  ['Shopping', /AMAZON|AMZN|WALMART|WAL-MART|TARGET|CANADIAN TIRE|BEST BUY|\bIKEA\b|WINNERS|HOMESENSE|MARSHALLS|\bH ?& ?M\b|\bZARA\b|UNIQLO|SIMONS|HUDSON'?S BAY|THE BAY|SPORT ?CHEK|\bNIKE\b|ADIDAS|LULULEMON|APPLE STORE|INDIGO|CHAPTERS|DOLLARAMA|SEPHORA|ARITZIA|\bEBAY\b|\bETSY\b|SHEIN|\bTEMU\b|ALIEXPRESS|\bSHOP\b|SHOPIFY|HOME DEPOT|\bLOWE|STAPLES|\bMEC\b|\bROOTS\b|\bGAP\b|OLD NAVY|ARDENE|SSENSE|\bALDO\b|STORE|BOUTIQUE|APPAREL|CLOTHING|HARDWARE|MUJI|STRUCTUBE|EB GAMES|LEGO|EVERLANE|J\.? ?CREW|AESOP|ZOLA/],
   ['Cash', /\bATM\b|\bABM\b|CASH WITHDRAWAL|CASH ADV/],
   ['E-Transfers', /E-?TRANSFER|E-?TFR|\bINTERAC\b|ZELLE|VENMO|CASH ?APP|PAYPAL/],
   ['Fees', /\bFEE\b|\bFEES\b|INTEREST CHARGE|PURCHASE INTEREST|SERVICE CHARGE|OVERDRAFT|\bNSF\b|MONTHLY PLAN|ANNUAL FEE/],
@@ -192,9 +194,12 @@ const ALIASES = [
   [/ROGERS/, 'Rogers'], [/\bBELL\b/, 'Bell'], [/TELUS/, 'Telus'], [/TORONTO HYDRO/, 'Toronto Hydro'], [/ENBRIDGE/, 'Enbridge'],
   [/AIR CANADA/, 'Air Canada'], [/WESTJET/, 'WestJet'], [/PORTER AIR/, 'Porter'], [/GOODLIFE/, 'GoodLife Fitness'],
   [/CHIPOTLE/, 'Chipotle'], [/OSMOW/, "Osmow's"], [/A ?& ?W\b/, 'A&W'], [/POPEYES/, 'Popeyes'], [/DISNEY/, 'Disney+'],
-  [/CRAVE/, 'Crave'], [/YOUTUBE/, 'YouTube'], [/OPENAI|CHATGPT/, 'ChatGPT'], [/ANTHROPIC|CLAUDE\.AI/, 'Claude'],
+  [/CRAVE/, 'Crave'], [/\bMTA\b|NYCT|OMNY/, 'MTA Subway'], [/SWEETGREEN/, 'Sweetgreen'], [/TRADER JOE/, "Trader Joe's"],
+  [/WHOLE ?FOODS/, 'Whole Foods'], [/SEAMLESS/, 'Seamless'], [/BLUE BOTTLE/, 'Blue Bottle'], [/EQUINOX/, 'Equinox'], [/CON ?ED/, 'Con Edison'],
+  [/VERIZON/, 'Verizon'], [/SPECTRUM/, 'Spectrum'], [/CLICKPAY|BILT RENT/, 'Rent'], [/NYTIMES/, 'New York Times'], [/CITI ?BIKE/, 'Citi Bike'],
+  [/\bCVS\b/, 'CVS'], [/JOE COFFEE/, 'Joe Coffee'], [/LA COLOMBE/, 'La Colombe'], [/DELTA AIR/, 'Delta'], [/JETBLUE/, 'JetBlue'], [/YOUTUBE/, 'YouTube'], [/OPENAI|CHATGPT/, 'ChatGPT'], [/ANTHROPIC|CLAUDE\.AI/, 'Claude'],
 ];
-const CITIES = /\s+(TORONTO|TORONT|TORONTO ON|MISSISSAUGA|NORTH YORK|SCARBOROUGH|ETOBICOKE|YORK|EAST YORK|VAUGHAN|MARKHAM|BRAMPTON|RICHMOND HILL|OAKVILLE|HAMILTON|OTTAWA|MONTREAL|VANCOUVER|CALGARY|EDMONTON|WINNIPEG|HALIFAX|LONDON|WATERLOO|KITCHENER|TOR)$/;
+const CITIES = /\s+(TORONTO|TORONT|TORONTO ON|MISSISSAUGA|NORTH YORK|SCARBOROUGH|ETOBICOKE|YORK|EAST YORK|VAUGHAN|MARKHAM|BRAMPTON|RICHMOND HILL|OAKVILLE|HAMILTON|OTTAWA|MONTREAL|VANCOUVER|CALGARY|EDMONTON|WINNIPEG|HALIFAX|LONDON|WATERLOO|KITCHENER|TOR|NEW YORK|BROOKLYN|QUEENS|LONG ISLAND CITY|JERSEY CITY|HUDSON)$/;
 const titleCase = s => s.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (_, a, b) => a.toUpperCase() + b).replace(/\b(Ttc|Lcbo|Atm|Abm|Usa|Bbq|Kfc|Mec|Hmv)\b/g, w => w.toUpperCase());
 function cleanMerchant(desc) {
   let s = desc.toUpperCase();
@@ -204,7 +209,7 @@ function cleanMerchant(desc) {
   s = s.split(/\s{2,}/)[0];
   s = s.replace(/\s*[#*]\s*[\w-]*\d.*$/, '');
   s = s.replace(/\s+\d[\d\-]{2,}.*$/, '');
-  s = s.replace(/\s+(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|CA|CAN|US|USA)$/, '');
+  s = s.replace(/\s+(ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|CA|CAN|US|USA|NY|NJ|WA)$/, '');
   s = s.replace(CITIES, '');
   s = s.replace(/\.(COM|CA|NET)\b.*$/, '');
   s = s.replace(/[^\w&' .-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -222,9 +227,13 @@ function analyse(all, year) {
   const first = spend[0].date, last = spend[spend.length - 1].date;
   const days = Math.max(1, Math.round((last - first) / 864e5) + 1);
 
-  const group = key => {
+  // Rent is the biggest line for most people but says little about lifestyle,
+  // so merchant, day and single-purchase stats use everything except Housing.
+  const life = spend.some(t => t.cat !== 'Housing') ? spend.filter(t => t.cat !== 'Housing') : spend;
+  const lifeTotal = life.reduce((a, t) => a + t.amt, 0);
+  const group = (key, list = spend) => {
     const m = new Map();
-    for (const t of spend) {
+    for (const t of list) {
       const k = key(t);
       const g = m.get(k) || { name: k, total: 0, count: 0, tx: [] };
       g.total += t.amt; g.count++; g.tx.push(t);
@@ -233,7 +242,7 @@ function analyse(all, year) {
     return [...m.values()];
   };
   const cats = group(t => t.cat).sort((a, b) => b.total - a.total);
-  const merchants = group(t => t.merchant).sort((a, b) => b.total - a.total);
+  const merchants = group(t => t.merchant, life).sort((a, b) => b.total - a.total);
   const frequent = merchants.slice().sort((a, b) => b.count - a.count || b.total - a.total);
 
   const months = Array(12).fill(0);
@@ -241,6 +250,7 @@ function analyse(all, year) {
   const dayTotals = new Map();
   for (const t of spend) {
     months[t.date.getMonth()] += t.amt;
+    if (t.cat === 'Housing' && life !== spend) continue;
     dows[t.date.getDay()] += t.amt;
     const k = t.date.toDateString();
     const d = dayTotals.get(k) || { date: t.date, total: 0, count: 0 };
@@ -249,16 +259,18 @@ function analyse(all, year) {
   }
   const activeMonths = months.map((v, i) => ({ i, v })).filter(m => m.v > 0);
   const topMonth = activeMonths.reduce((a, b) => (b.v > a.v ? b : a));
-  const lowMonth = activeMonths.reduce((a, b) => (b.v < a.v ? b : a));
+  // Quietest month only counts months the data fully covers (a 3-day December isn't "quiet").
+  const full = activeMonths.filter(m => new Date(year, m.i, 1) >= new Date(first.getFullYear(), first.getMonth(), first.getDate() > 3 ? 1 : 0) && new Date(year, m.i + 1, 0) <= last && !(m.i === first.getMonth() && first.getDate() > 3));
+  const lowMonth = (full.length ? full : activeMonths).reduce((a, b) => (b.v < a.v ? b : a));
   const topDow = dows.indexOf(Math.max(...dows));
   const bigDay = [...dayTotals.values()].sort((a, b) => b.total - a.total)[0];
-  const biggest = spend.reduce((a, b) => (b.amt > a.amt ? b : a));
+  const biggest = life.reduce((a, b) => (b.amt > a.amt ? b : a));
   const small = spend.filter(t => t.amt < 15);
   const smallTotal = small.reduce((a, t) => a + t.amt, 0);
-  const weekend = spend.filter(t => t.date.getDay() === 0 || t.date.getDay() === 6).reduce((a, t) => a + t.amt, 0);
+  const weekend = life.filter(t => t.date.getDay() === 0 || t.date.getDay() === 6).reduce((a, t) => a + t.amt, 0);
 
   // Recurring charges: same merchant, same-ish amount, in 3+ separate months.
-  const NOT_SUBS = new Set(['Groceries', 'Dining', 'Coffee', 'Delivery', 'Transport', 'Fuel', 'Bars', 'Shopping', 'Cash', 'E-Transfers', 'Health', 'Travel']);
+  const NOT_SUBS = new Set(['Groceries', 'Dining', 'Coffee', 'Delivery', 'Transport', 'Fuel', 'Bars', 'Shopping', 'Cash', 'E-Transfers', 'Health', 'Travel', 'Entertainment']);
   const subs = [];
   for (const m of merchants) {
     const cat = m.tx[0].cat;
@@ -276,7 +288,7 @@ function analyse(all, year) {
 
   const saved = yearTx.filter(t => t.cat === 'Savings' && t.amt > 0).reduce((a, t) => a + t.amt, 0);
 
-  return { year, spend, total, days, first, last, cats, merchants, frequent, months, dows, topMonth, lowMonth, topDow, bigDay, biggest, small, smallTotal, weekend, subs, saved };
+  return { year, spend, total, lifeTotal, days, first, last, cats, merchants, frequent, months, dows, topMonth, lowMonth, topDow, bigDay, biggest, small, smallTotal, weekend, subs, saved };
 }
 
 const PERSONAS = {
@@ -610,7 +622,7 @@ function buildSlides(a) {
     <div class="kicker rise">Weekly rhythm</div>
     <h2 class="rise">${DOWS[a.topDow]}s cost the most</h2>
     <div class="orbs rise">${order.map(i => `<div><span class="${i === a.topDow ? 'hi' : ''}" style="--s:${r1(Math.sqrt(a.dows[i] / maxD) * 100)}%"></span><em>${DOWS[i].slice(0, 2)}</em></div>`).join('')}</div>
-    <p class="sub rise">Weekends were ${pct(a.weekend, a.total)} of your spending, in 2 days out of 7.</p>`);
+    <p class="sub rise">Weekends were ${pct(a.weekend, a.lifeTotal)} of your day-to-day spending, in 2 days out of 7.</p>`);
 
   if (a.small.length >= 10) {
     add(C.paper, C.ink, `
@@ -828,11 +840,28 @@ async function saveImage(a) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// ?demo opens the story straight away with generated data.
-if (new URLSearchParams(location.search).has('demo')) {
-  $('#demo').click();
+// Fictional NYC tech worker: checking + card exports served from samples/.
+async function loadNYC() {
+  state.files = state.files.filter(f => !f.sample);
+  for (const name of ['nyc-tech-checking-2026.csv', 'nyc-tech-amex-2026.csv']) {
+    const text = await (await fetch(`samples/${name}`)).text();
+    const f = ingest(name, text);
+    f.sample = true;
+    f.minD = new Date(Math.min(...f.txns.map(t => t.date)));
+    f.maxD = new Date(Math.max(...f.txns.map(t => t.date)));
+    state.files.push(f);
+  }
+  renderFiles();
+}
+$('#demoNyc').addEventListener('click', () => loadNYC().catch(e => alert(`Could not load sample: ${e.message}`)));
+
+// ?demo opens the story with the Toronto sample, ?demo=nyc with the NYC one.
+(async () => {
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo === null) return;
+  if (demo === 'nyc') await loadNYC(); else $('#demo').click();
   const a = analyse(allTxns(), +$('#year').value);
   if (a) openStory(a);
-}
+})();
 
 window.SPENT = { ingest, analyse, categorise, cleanMerchant, sampleCSV, allTxns, state, openStory, show };
