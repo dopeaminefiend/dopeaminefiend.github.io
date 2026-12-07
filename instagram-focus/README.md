@@ -1,20 +1,33 @@
 # Instagram Focus (Firefox)
 
-Content script that hides on instagram.com:
+Keeps posts and stories from accounts you follow. Removes Reels and recommended content.
 
-- Reels link (`a[href="/reels/"]`) in sidebar and mobile bottom bar
-- Explore link (`a[href="/explore/"]`)
-- Home feed: `<main>` is hidden on `/`, so posts, stories and suggestions never render and infinite scroll stops loading
-- Direct visits to `/explore/` and `/reels/...` are blanked the same way
+## What is hidden
 
-Untouched: profiles, DMs, search, notifications, hashtag pages (`/explore/tags/...`), single posts (`/p/...`).
+| Target | Method |
+|---|---|
+| Reels link (sidebar, mobile bar), profile Reels tabs | CSS on `href` |
+| Explore link | CSS on `href` |
+| Reels inside the home feed | CSS: `article:has(a[href*="/reel/"])` |
+| `/reels/`, `/reel/...`, `/explore/` pages | `<main>` hidden on those routes |
+| Ranked home feed | Home redirects to `/?variant=following` (followed accounts, chronological) |
+| "Suggested for you" posts, "Sponsored" posts | JS text match, hides the post |
+| "Suggested for you" sidebar panel and in-feed account carousels | JS text match + `/explore/people/` link, hides the block |
+| Recommended posts after "You're all caught up" | JS hides everything after the marker, including the infinite-scroll loader |
+
+Untouched: stories, followed posts, profiles, DMs, search, notifications, hashtag pages, single posts (`/p/...`).
 
 ## Mechanism
 
-- `content.css` is injected at `document_start`, so nothing flashes before hiding.
-- Selectors key on `href` and `role`, not Instagram's obfuscated class names, which change frequently.
-- Instagram is a single-page app. `content.js` polls `location.pathname` every 250 ms and writes the route to `<html data-igf-route="...">`; CSS rules gate on that attribute.
-- `:has()` collapses each link's direct wrapper. Requires Firefox 121+; manifest sets 128.
+- Selectors key on `href`, `role` and visible labels, not Instagram's obfuscated class names.
+- Instagram is a single-page app. `content.js` polls the URL and writes the route to `<html data-igf-route>`; a MutationObserver re-scans the feed as posts load.
+- "Recommended" blocks are found by climbing from a label to the largest ancestor that holds no followed post, so the filter adapts to layout changes.
+
+## Limits
+
+- Text matching is English only. Other UI languages: add the translated labels to `SUGGESTION_LABELS` and `CAUGHT_UP` in `content.js`.
+- Reels posted by accounts you follow are also hidden, since they are reels.
+- `?variant=following` is an Instagram URL parameter, not a documented API. If Instagram drops it, the redirect stops after one attempt (loop guard) and the text filters still apply. Disable with `FORCE_FOLLOWING_FEED = false`.
 
 ## Install (temporary, for development)
 
@@ -22,11 +35,6 @@ Untouched: profiles, DMs, search, notifications, hashtag pages (`/explore/tags/.
 2. Load Temporary Add-on, select `manifest.json`
 3. Reload instagram.com
 
-If nothing is hidden, open `about:addons`, select the extension, Permissions tab, and enable access to instagram.com (MV3 treats host access as user-grantable).
+If nothing is hidden: `about:addons`, the extension, Permissions tab, enable instagram.com access.
 
-Temporary add-ons are removed on browser restart. Permanent install requires signing: zip the folder contents and submit to addons.mozilla.org as unlisted, or use Firefox Developer Edition / Nightly with `xpinstall.signatures.required` set to `false`.
-
-## Adjusting
-
-- Keep stories but hide posts: replace the home rule with `html[data-igf-route="home"] main[role="main"] article`. Expect background post fetching to continue, since the scroll sentinel stays visible.
-- Remove the overlay text: delete the `body::after` block.
+Temporary add-ons are removed on restart. Permanent install requires signing via addons.mozilla.org (unlisted is enough).
