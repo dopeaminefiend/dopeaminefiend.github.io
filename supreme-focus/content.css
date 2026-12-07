@@ -14,19 +14,19 @@ main[role="main"] article:has(a[href*="/reel/"]) {
 }
 
 /* Elements content.js flags as recommended content. */
-[data-igf-hide] {
+[data-sf-hide] {
   display: none !important;
 }
 
-/* Route-based blocking. content.js sets data-igf-route on <html>. */
-html[data-igf-route="explore"] main[role="main"],
-html[data-igf-route="reels"] main[role="main"] {
+/* Route-based blocking. content.js sets data-sf-route on <html>. */
+html[data-sf-route="explore"] main[role="main"],
+html[data-sf-route="reels"] main[role="main"] {
   display: none !important;
 }
 
-html[data-igf-route="explore"] body::after,
-html[data-igf-route="reels"] body::after {
-  content: "Hidden by Instagram Focus";
+html[data-sf-route="explore"] body::after,
+html[data-sf-route="reels"] body::after {
+  content: "Hidden by Supreme Focus";
   position: fixed;
   top: 50%;
   left: 50%;

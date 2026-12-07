@@ -28,9 +28,9 @@ function maybeForceFollowing() {
   if (!FORCE_FOLLOWING_FEED || location.pathname !== "/") return;
   if (new URLSearchParams(location.search).get("variant") === "following") return;
   // Loop guard: if Instagram strips the parameter, give up instead of reloading forever.
-  const last = Number(sessionStorage.getItem("igf-redirect") || 0);
+  const last = Number(sessionStorage.getItem("sf-redirect") || 0);
   if (Date.now() - last < 10000) return;
-  sessionStorage.setItem("igf-redirect", String(Date.now()));
+  sessionStorage.setItem("sf-redirect", String(Date.now()));
   location.replace("/?variant=following");
 }
 
@@ -41,7 +41,7 @@ function onRoute() {
   if (!document.documentElement) return;
   if (location.pathname + location.search === currentPath) return;
   currentPath = location.pathname + location.search;
-  document.documentElement.setAttribute("data-igf-route", routeFor(location.pathname));
+  document.documentElement.setAttribute("data-sf-route", routeFor(location.pathname));
   maybeForceFollowing();
   scheduleScan();
 }
@@ -49,7 +49,7 @@ function onRoute() {
 // ---------------------------------------------------------------- feed filter
 
 function hide(el) {
-  if (el && !el.hasAttribute("data-igf-hide")) el.setAttribute("data-igf-hide", "");
+  if (el && !el.hasAttribute("data-sf-hide")) el.setAttribute("data-sf-hide", "");
 }
 
 // Largest ancestor of el, below main, that contains no feed post.
