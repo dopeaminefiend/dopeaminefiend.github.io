@@ -24,8 +24,17 @@ function routeFor(pathname) {
   return "other";
 }
 
-function maybeForceFollowing() {
+// Instagram also moves to "/" in-page during flows such as logout. Reloading
+// there would abort the pending logout request, so in-page moves to "/" are
+// redirected only when the user just clicked a Home link (sidebar icon, logo).
+let homeClickAt = 0;
+document.addEventListener("click", (e) => {
+  if (e.target instanceof Element && e.target.closest('a[href="/"]')) homeClickAt = Date.now();
+}, true);
+
+function maybeForceFollowing(fullLoad) {
   if (!FORCE_FOLLOWING_FEED || location.pathname !== "/") return;
+  if (!fullLoad && Date.now() - homeClickAt > 2000) return;
   if (new URLSearchParams(location.search).get("variant") === "following") return;
   // Loop guard: if Instagram strips the parameter, give up instead of reloading forever.
   const last = Number(sessionStorage.getItem("sf-redirect") || 0);
@@ -40,12 +49,13 @@ function onRoute() {
   // documentElement can still be null this early at document_start.
   if (!document.documentElement) return;
   if (location.pathname + location.search === currentPath) return;
+  const fullLoad = currentPath === null;
   currentPath = location.pathname + location.search;
   // Reset flags from the previous page; Instagram may reuse layout elements.
   document.documentElement.removeAttribute("data-sf-search-ready");
   for (const el of document.querySelectorAll("[data-sf-hide]")) el.removeAttribute("data-sf-hide");
   document.documentElement.setAttribute("data-sf-route", routeFor(location.pathname));
-  maybeForceFollowing();
+  maybeForceFollowing(fullLoad);
   scheduleScan();
 }
 

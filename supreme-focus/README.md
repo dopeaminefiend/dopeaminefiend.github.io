@@ -22,7 +22,7 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 | Reels inside the home feed | CSS: `article:has(a[href*="/reel/"])` |
 | `/reels/`, `/reel/...` pages | `<main>` hidden |
 | `/explore/` page | Recommendation grid hidden; search bar kept when the page has one (mobile layout), otherwise blank |
-| Ranked home feed | Home redirects to `/?variant=following` |
+| Ranked home feed | Redirect to `/?variant=following` on a fresh load of `/` or a click on a Home link; never on other in-page moves to `/` (logout) |
 | "Suggested for you" and "Sponsored" posts | JS text match |
 | Suggestion sidebar and in-feed account carousels | JS text match + `/explore/people/` link |
 | Recommendations after "You're all caught up" | JS hides everything after the marker |
