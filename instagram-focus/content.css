@@ -1,0 +1,32 @@
+/* Navigation links (desktop sidebar and mobile bottom bar). */
+a[href="/reels/"],
+a[href="/explore/"],
+/* Collapse the wrapper when the link is its only child, so no empty slot remains. */
+:has(> a[href="/reels/"]:only-child),
+:has(> a[href="/explore/"]:only-child) {
+  display: none !important;
+}
+
+/*
+ * Route-based blocking. content.js sets data-igf-route on <html>.
+ * Hiding the whole <main> also hides the infinite-scroll sentinel,
+ * so Instagram stops fetching more posts in the background.
+ */
+html[data-igf-route="home"] main[role="main"],
+html[data-igf-route="explore"] main[role="main"],
+html[data-igf-route="reels"] main[role="main"] {
+  display: none !important;
+}
+
+html[data-igf-route="home"] body::after,
+html[data-igf-route="explore"] body::after,
+html[data-igf-route="reels"] body::after {
+  content: "Hidden by Instagram Focus";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #8e8e8e;
+  pointer-events: none;
+}
