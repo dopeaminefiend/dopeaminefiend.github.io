@@ -1,10 +1,15 @@
 /* Navigation links (desktop sidebar, mobile bottom bar) and profile Reels tabs. */
 a[href="/reels/"],
-a[href="/explore/"],
 a[href^="/"][href$="/reels/"],
+/*
+ * Explore shares its /explore/ link with Search on the mobile and narrow layouts.
+ * Only the link whose icon is labelled exactly "Explore" (desktop) is hidden;
+ * the "Search" / "Search & Explore" button stays.
+ */
+a[href="/explore/"]:has(svg[aria-label="Explore"]),
 /* Collapse the wrapper when the link is its only child, so no empty slot remains. */
 :has(> a[href="/reels/"]:only-child),
-:has(> a[href="/explore/"]:only-child) {
+:has(> a[href="/explore/"]:only-child svg[aria-label="Explore"]) {
   display: none !important;
 }
 
@@ -19,12 +24,18 @@ main[role="main"] article:has(a[href*="/reel/"]) {
 }
 
 /* Route-based blocking. content.js sets data-sf-route on <html>. */
-html[data-sf-route="explore"] main[role="main"],
-html[data-sf-route="reels"] main[role="main"] {
+html[data-sf-route="reels"] main[role="main"],
+/* Explore: blank until content.js has isolated the search bar, if the page has one. */
+html[data-sf-route="explore"]:not([data-sf-search-ready]) main[role="main"] {
   display: none !important;
 }
 
-html[data-sf-route="explore"] body::after,
+/* Explore grid tiles, hidden immediately even before the search bar is isolated. */
+html[data-sf-route="explore"] main[role="main"] a:is([href*="/p/"], [href*="/reel/"]) {
+  display: none !important;
+}
+
+html[data-sf-route="explore"]:not([data-sf-search-ready]) body::after,
 html[data-sf-route="reels"] body::after {
   content: "Hidden by Supreme Focus";
   position: fixed;

@@ -41,6 +41,9 @@ function onRoute() {
   if (!document.documentElement) return;
   if (location.pathname + location.search === currentPath) return;
   currentPath = location.pathname + location.search;
+  // Reset flags from the previous page; Instagram may reuse layout elements.
+  document.documentElement.removeAttribute("data-sf-search-ready");
+  for (const el of document.querySelectorAll("[data-sf-hide]")) el.removeAttribute("data-sf-hide");
   document.documentElement.setAttribute("data-sf-route", routeFor(location.pathname));
   maybeForceFollowing();
   scheduleScan();
@@ -79,10 +82,35 @@ function textMatches(main, test) {
   return out;
 }
 
+// Hide every sibling of el and of each of its ancestors, up to main,
+// leaving el as the only visible content.
+function isolate(el, main) {
+  for (let node = el; node && node !== main; node = node.parentElement) {
+    for (const sib of node.parentElement.children) if (sib !== node) hide(sib);
+  }
+}
+
+const POST_LINK = 'a[href*="/p/"], a[href*="/reel/"]';
+
+// On the mobile and narrow layouts, /explore/ is also the search page:
+// keep its search bar, drop the recommendation grid.
+function scanExplore(main) {
+  const input = main.querySelector('input:not([type]), input[type="text"], input[type="search"]');
+  if (!input) return; // No search bar in the page: it stays blank.
+  let bar = input;
+  while (bar.parentElement && bar.parentElement !== main && !bar.parentElement.querySelector(POST_LINK)) {
+    bar = bar.parentElement;
+  }
+  isolate(bar, main);
+  document.documentElement.setAttribute("data-sf-search-ready", "");
+}
+
 function scan() {
-  if (routeFor(location.pathname) !== "home") return;
+  const route = routeFor(location.pathname);
   const main = document.querySelector('main[role="main"]');
-  if (!main || !main.querySelector("article")) return;
+  if (!main) return;
+  if (route === "explore") return scanExplore(main);
+  if (route !== "home" || !main.querySelector("article")) return;
 
   // Suggested and sponsored posts, plus suggestion blocks outside posts
   // (right-hand "Suggested for you" panel, in-feed account carousels).

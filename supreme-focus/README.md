@@ -18,9 +18,10 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 | Target | Method |
 |---|---|
 | Reels link (sidebar, mobile bar), profile Reels tabs | CSS on `href` |
-| Explore link | CSS on `href` |
+| Explore link (desktop) | CSS on `href` + icon label "Explore"; the mobile Search button shares the `/explore/` link and stays |
 | Reels inside the home feed | CSS: `article:has(a[href*="/reel/"])` |
-| `/reels/`, `/reel/...`, `/explore/` pages | `<main>` hidden on those routes |
+| `/reels/`, `/reel/...` pages | `<main>` hidden |
+| `/explore/` page | Recommendation grid hidden; search bar kept when the page has one (mobile layout), otherwise blank |
 | Ranked home feed | Home redirects to `/?variant=following` |
 | "Suggested for you" and "Sponsored" posts | JS text match |
 | Suggestion sidebar and in-feed account carousels | JS text match + `/explore/people/` link |
@@ -28,6 +29,7 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 
 ## Limits
 
+- Search results (`/explore/search/...`) are not filtered: what you search for is shown.
 - English UI only. Add translated labels to `SUGGESTION_LABELS` and `CAUGHT_UP` in `content.js`.
 - Reels from followed accounts are hidden.
 - `?variant=following` is undocumented. If Instagram drops it, the redirect stops after one attempt and the text filters still apply. Disable with `FORCE_FOLLOWING_FEED = false`.

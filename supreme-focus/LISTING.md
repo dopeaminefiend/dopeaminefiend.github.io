@@ -14,7 +14,7 @@ Supreme Focus strips Instagram on the web down to the people you chose to follow
 
 Removed:
 - Reels: the Reels tab, Reels on profiles, and reels inside your feed
-- Explore tab and page
+- Explore tab and its recommendation grid (search still works)
 - "Suggested for you" posts, accounts and sidebar panel
 - Sponsored posts
 - The bottomless stream of recommended posts after "You're all caught up"

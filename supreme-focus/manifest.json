@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Supreme Focus",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Instagram without the slot machine: hides Reels, Explore, suggested posts and ads. Keeps stories and posts from people you follow.",
   "author": "dopeaminefiend",
   "icons": {
