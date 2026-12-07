@@ -32,15 +32,33 @@ document.addEventListener("click", (e) => {
   if (e.target instanceof Element && e.target.closest('a[href="/"]')) homeClickAt = Date.now();
 }, true);
 
+// The redirect is held until the page proves a logged-in session (Messages
+// link present). A logged-out page, a login form or any query string on "/"
+// (Instagram's own flags, e.g. after logout) cancels it.
+let awaitSince = 0;
+
 function maybeForceFollowing(fullLoad) {
-  if (!FORCE_FOLLOWING_FEED || location.pathname !== "/") return;
+  document.documentElement.removeAttribute("data-sf-await-redirect");
+  if (!FORCE_FOLLOWING_FEED || location.pathname !== "/" || location.search !== "") return;
   if (!fullLoad && Date.now() - homeClickAt > 2000) return;
-  if (new URLSearchParams(location.search).get("variant") === "following") return;
   // Loop guard: if Instagram strips the parameter, give up instead of reloading forever.
   const last = Number(sessionStorage.getItem("sf-redirect") || 0);
   if (Date.now() - last < 10000) return;
-  sessionStorage.setItem("sf-redirect", String(Date.now()));
-  location.replace("/?variant=following");
+  document.documentElement.setAttribute("data-sf-await-redirect", "");
+  awaitSince = Date.now();
+}
+
+function checkRedirect() {
+  const root = document.documentElement;
+  if (!root || !root.hasAttribute("data-sf-await-redirect")) return;
+  if (location.pathname !== "/" || location.search !== "") {
+    root.removeAttribute("data-sf-await-redirect");
+  } else if (document.querySelector('a[href^="/direct/"]')) {
+    sessionStorage.setItem("sf-redirect", String(Date.now()));
+    location.replace("/?variant=following");
+  } else if (document.querySelector('input[name="password"], input[type="password"]') || Date.now() - awaitSince > 5000) {
+    root.removeAttribute("data-sf-await-redirect");
+  }
 }
 
 let currentPath = null;
@@ -150,8 +168,12 @@ function scheduleScan() {
 
 onRoute();
 window.addEventListener("popstate", onRoute);
-setInterval(onRoute, 250);
+setInterval(() => {
+  onRoute();
+  checkRedirect();
+}, 250);
 new MutationObserver(() => {
   onRoute();
+  checkRedirect();
   scheduleScan();
 }).observe(document, { childList: true, subtree: true });

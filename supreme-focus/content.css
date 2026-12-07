@@ -23,6 +23,11 @@ main[role="main"] article:has(a[href*="/reel/"]) {
   display: none !important;
 }
 
+/* Ranked feed stays invisible while the Following-feed redirect is pending. */
+html[data-sf-await-redirect] main[role="main"] {
+  visibility: hidden !important;
+}
+
 /* Route-based blocking. content.js sets data-sf-route on <html>. */
 html[data-sf-route="reels"] main[role="main"],
 /* Explore: blank until content.js has isolated the search bar, if the page has one. */
