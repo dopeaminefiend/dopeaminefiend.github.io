@@ -1,8 +1,9 @@
 "use strict";
 
-// Load the "Following" home feed: followed accounts only, chronological,
-// no suggested posts. Set to false to keep Instagram's default ranked feed.
-const FORCE_FOLLOWING_FEED = true;
+// Redirect home to Instagram's "Following" feed (followed accounts only,
+// chronological). Off by default: that view has no stories row. The normal
+// home feed is used instead, with suggested and sponsored posts filtered out.
+const FORCE_FOLLOWING_FEED = false;
 
 // English UI strings. Other languages need their own entries.
 const SUGGESTION_LABELS = new Set([

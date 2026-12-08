@@ -21,7 +21,7 @@ Removed:
 
 Kept:
 - Stories
-- Posts from accounts you follow, newest first (Following feed)
+- Posts from accounts you follow
 - Messages, profiles, search, notifications
 
 No settings, no account, no data collected. Everything runs locally in your browser.
@@ -40,4 +40,4 @@ Notes:
 **Privacy policy:** not needed; the add-on declares no data collection.
 
 **Notes to reviewer:**
-Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and redirect "/" to "/?variant=following" (Instagram's Following feed) with a loop guard. Testing requires an Instagram account; no test account is provided.
+Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels,. An optional redirect to Instagram's Following feed exists in the code but is off by default. Testing requires an Instagram account; no test account is provided.
