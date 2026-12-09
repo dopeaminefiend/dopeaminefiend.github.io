@@ -8,7 +8,7 @@ Firefox add-on. Keeps posts from accounts you follow on instagram.com; removes S
 |---|---|
 | `manifest.json` | Add-on definition, icons, Firefox ID |
 | `content.css` | Hides links and feed reels by `href`; blanks `/explore/` and Reels pages |
-| `content.js` | Following-feed redirect; hides suggested/sponsored posts, suggestion panels, post-"caught up" recommendations |
+| `content.js` | Hides stories row, suggested/sponsored posts, suggestion panels, post-"caught up" recommendations |
 | `icons/icon.svg` | Icon source; `icon-*.png` are renders of it |
 | `build.sh` | Builds `../releases/supreme-focus-<version>.zip` for upload |
 | `LISTING.md` | Copy for the addons.mozilla.org listing |
@@ -34,7 +34,6 @@ Firefox add-on. Keeps posts from accounts you follow on instagram.com; removes S
 - English UI only. Add translated labels to `SUGGESTION_LABELS` and `CAUGHT_UP` in `content.js`.
 - Reels from followed accounts are hidden.
 - No redirects: the home feed keeps Instagram's ranked order. `FORCE_FOLLOWING_FEED = true` switches to the chronological Following feed, but any redirect can race Instagram's logout.
-- `?variant=following` is undocumented. If Instagram drops it, the redirect stops after one attempt and the text filters still apply. Disable with `FORCE_FOLLOWING_FEED = false`.
 
 ## Develop
 
