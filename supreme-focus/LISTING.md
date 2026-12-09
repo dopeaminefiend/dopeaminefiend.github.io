@@ -13,7 +13,7 @@ Instagram without the slot machine. Hides Reels, Stories, Explore, suggested pos
 Supreme Focus strips Instagram on the web down to the people you chose to follow.
 
 Removed:
-- Stories: the stories row on the home feed
+- Stories: the stories row and the story viewer
 - Reels: the Reels tab, Reels on profiles, and reels inside your feed
 - Explore tab and its recommendation grid (search still works)
 - "Suggested for you" posts, accounts and sidebar panel
@@ -40,4 +40,4 @@ Notes:
 **Privacy policy:** not needed; the add-on declares no data collection.
 
 **Notes to reviewer:**
-Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and redirect "/" to "/?variant=following" (Instagram's Following feed) with a loop guard. Testing requires an Instagram account; no test account is provided.
+Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and hide the stories row above the first post. An optional redirect to Instagram's Following feed exists in the code but is off. Testing requires an Instagram account; no test account is provided.

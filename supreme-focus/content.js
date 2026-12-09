@@ -1,8 +1,9 @@
 "use strict";
 
-// Load the "Following" home feed: followed accounts only, chronological,
-// no suggested posts. Set to false to keep Instagram's default ranked feed.
-const FORCE_FOLLOWING_FEED = true;
+// Redirect home to Instagram's "Following" feed (chronological, no stories).
+// Off: any redirect risks racing Instagram's logout. Stories are removed by
+// the filters below instead, on the normal home feed.
+const FORCE_FOLLOWING_FEED = false;
 
 // English UI strings. Other languages need their own entries.
 const SUGGESTION_LABELS = new Set([
@@ -21,6 +22,7 @@ function routeFor(pathname) {
   if (pathname === "/") return "home";
   if (pathname === "/explore/" || pathname === "/explore") return "explore";
   if (pathname.startsWith("/reels/") || /^\/([^/]+\/)?reel\//.test(pathname)) return "reels";
+  if (pathname.startsWith("/stories/")) return "stories";
   return "other";
 }
 
@@ -110,6 +112,28 @@ function textMatches(main, test) {
   return out;
 }
 
+// Stories row: content above the first post that carries story markers
+// (ring canvases, /stories/ links, "Story" labels). Blocks that also hold
+// navigation (Messages, Home, notifications) are searched inside instead,
+// so the mobile top bar survives.
+const STORY_MARK = 'canvas, a[href^="/stories/"], [aria-label*="Story"], [aria-label*="story"]';
+const NAV_MARK = 'a[href^="/direct/"], a[href="/"], a[href*="/notifications"], input';
+
+function hideStories(el) {
+  if (!el.querySelector(STORY_MARK) && !el.matches(STORY_MARK)) return;
+  if (el.querySelector(NAV_MARK)) {
+    for (const child of el.children) hideStories(child);
+  } else {
+    hide(el);
+  }
+}
+
+function hideBefore(el, main) {
+  for (let node = el; node && node !== main; node = node.parentElement) {
+    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) hideStories(sib);
+  }
+}
+
 // Hide every sibling of el and of each of its ancestors, up to main,
 // leaving el as the only visible content.
 function isolate(el, main) {
@@ -139,6 +163,8 @@ function scan() {
   if (!main) return;
   if (route === "explore") return scanExplore(main);
   if (route !== "home" || !main.querySelector("article")) return;
+
+  hideBefore(main.querySelector("article"), main);
 
   // Suggested and sponsored posts, plus suggestion blocks outside posts
   // (right-hand "Suggested for you" panel, in-feed account carousels).
