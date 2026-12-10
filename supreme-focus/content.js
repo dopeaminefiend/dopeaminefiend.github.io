@@ -1,9 +1,13 @@
 "use strict";
 
-// Redirect home to Instagram's "Following" feed (chronological, no stories).
-// Off: any redirect risks racing Instagram's logout. Stories are removed by
-// the filters below instead, on the normal home feed.
-const FORCE_FOLLOWING_FEED = false;
+// Redirect home to Instagram's "Following" feed: followed accounts only,
+// chronological. Set to false to keep Instagram's ranked feed.
+const FORCE_FOLLOWING_FEED = true;
+
+// After any click on "Log out", every redirect is suspended for this long,
+// so the extension can never interrupt or undo a logout.
+const LOGOUT_QUIET_MS = 60000;
+const LOGOUT_LABEL = /^log ?out\b/i;
 
 // English UI strings. Other languages need their own entries.
 const SUGGESTION_LABELS = new Set([
@@ -31,8 +35,21 @@ function routeFor(pathname) {
 // redirected only when the user just clicked a Home link (sidebar icon, logo).
 let homeClickAt = 0;
 document.addEventListener("click", (e) => {
-  if (e.target instanceof Element && e.target.closest('a[href="/"]')) homeClickAt = Date.now();
+  if (!(e.target instanceof Element)) return;
+  if (e.target.closest('a[href="/"]')) homeClickAt = Date.now();
+  // Walk up a few levels: the label may sit in a span inside the button.
+  for (let el = e.target, i = 0; el && i < 6; el = el.parentElement, i++) {
+    if (LOGOUT_LABEL.test((el.textContent || "").trim()) && (el.textContent || "").trim().length < 60) {
+      localStorage.setItem("sf-logout-at", String(Date.now()));
+      document.documentElement.removeAttribute("data-sf-await-redirect");
+      break;
+    }
+  }
 }, true);
+
+function inLogoutQuiet() {
+  return Date.now() - Number(localStorage.getItem("sf-logout-at") || 0) < LOGOUT_QUIET_MS;
+}
 
 // The redirect is held until the page proves a logged-in session (Messages
 // link present). A logged-out page, a login form or any query string on "/"
@@ -43,6 +60,7 @@ function maybeForceFollowing(fullLoad) {
   document.documentElement.removeAttribute("data-sf-await-redirect");
   if (!FORCE_FOLLOWING_FEED || location.pathname !== "/" || location.search !== "") return;
   if (!fullLoad && Date.now() - homeClickAt > 2000) return;
+  if (inLogoutQuiet()) return;
   // Loop guard: if Instagram strips the parameter, give up instead of reloading forever.
   const last = Number(sessionStorage.getItem("sf-redirect") || 0);
   if (Date.now() - last < 10000) return;
@@ -53,7 +71,7 @@ function maybeForceFollowing(fullLoad) {
 function checkRedirect() {
   const root = document.documentElement;
   if (!root || !root.hasAttribute("data-sf-await-redirect")) return;
-  if (location.pathname !== "/" || location.search !== "") {
+  if (location.pathname !== "/" || location.search !== "" || inLogoutQuiet()) {
     root.removeAttribute("data-sf-await-redirect");
   } else if (document.querySelector('a[href^="/direct/"]')) {
     sessionStorage.setItem("sf-redirect", String(Date.now()));

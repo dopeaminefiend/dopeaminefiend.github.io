@@ -8,7 +8,7 @@ Firefox add-on. Keeps posts from accounts you follow on instagram.com; removes S
 |---|---|
 | `manifest.json` | Add-on definition, icons, Firefox ID |
 | `content.css` | Hides links and feed reels by `href`; blanks `/explore/` and Reels pages |
-| `content.js` | Hides stories row, suggested/sponsored posts, suggestion panels, post-"caught up" recommendations |
+| `content.js` | Following-feed redirect; hides stories row, suggested/sponsored posts, suggestion panels, post-"caught up" recommendations |
 | `icons/icon.svg` | Icon source; `icon-*.png` are renders of it |
 | `build.sh` | Builds `../releases/supreme-focus-<version>.zip` for upload |
 | `LISTING.md` | Copy for the addons.mozilla.org listing |
@@ -33,7 +33,7 @@ Firefox add-on. Keeps posts from accounts you follow on instagram.com; removes S
 - Search results (`/explore/search/...`) are not filtered: what you search for is shown.
 - English UI only. Add translated labels to `SUGGESTION_LABELS` and `CAUGHT_UP` in `content.js`.
 - Reels from followed accounts are hidden.
-- No redirects: the home feed keeps Instagram's ranked order. `FORCE_FOLLOWING_FEED = true` switches to the chronological Following feed, but any redirect can race Instagram's logout.
+- Home redirects to the chronological Following feed (`/?variant=following`, undocumented) from a bare `/`, on a fresh load or a Home-link click, once the logged-in UI is present. Any click on "Log out" suspends all redirects for 60 s (`LOGOUT_QUIET_MS`), so logout is never interrupted. `FORCE_FOLLOWING_FEED = false` keeps the ranked feed.
 
 ## Develop
 

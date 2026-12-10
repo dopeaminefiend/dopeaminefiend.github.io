@@ -21,7 +21,7 @@ Removed:
 - The bottomless stream of recommended posts after "You're all caught up"
 
 Kept:
-- Posts from accounts you follow, newest first (Following feed)
+- Posts from accounts you follow, newest first, newest first (Following feed)
 - Messages, profiles, search, notifications
 
 No settings, no account, no data collected. Everything runs locally in your browser.
@@ -40,4 +40,4 @@ Notes:
 **Privacy policy:** not needed; the add-on declares no data collection.
 
 **Notes to reviewer:**
-Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and hide the stories row above the first post. An optional redirect to Instagram's Following feed exists in the code but is off. Testing requires an Instagram account; no test account is provided.
+Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and hide the stories row above the first post. The home page redirects to Instagram's own Following feed ("/?variant=following") once a logged-in page is present; redirects are suspended for 60 seconds after any click on "Log out". Testing requires an Instagram account; no test account is provided.
