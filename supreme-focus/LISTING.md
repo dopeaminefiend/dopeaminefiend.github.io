@@ -21,7 +21,7 @@ Removed:
 - The bottomless stream of recommended posts after "You're all caught up"
 
 Kept:
-- Posts from accounts you follow, newest first, newest first (Following feed)
+- Posts from accounts you follow, newest first (Following feed)
 - Messages, profiles, search, notifications
 
 No settings, no account, no data collected. Everything runs locally in your browser.
