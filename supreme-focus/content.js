@@ -34,9 +34,13 @@ function routeFor(pathname) {
 // there would abort the pending logout request, so in-page moves to "/" are
 // redirected only when the user just clicked a Home link (sidebar icon, logo).
 let homeClickAt = 0;
+// Last click outside a pop-up dialog: a deliberate tap on a video in the
+// feed or in messages. The "next" arrow inside the video pop-up does not count.
+let pageClickAt = 0;
 document.addEventListener("click", (e) => {
   if (!(e.target instanceof Element)) return;
   if (e.target.closest('a[href="/"]')) homeClickAt = Date.now();
+  if (!e.target.closest('[role="dialog"]')) pageClickAt = Date.now();
   // Walk up a few levels: the label may sit in a span inside the button.
   for (let el = e.target, i = 0; el && i < 6; el = el.parentElement, i++) {
     if (LOGOUT_LABEL.test((el.textContent || "").trim()) && (el.textContent || "").trim().length < 60) {
@@ -83,6 +87,32 @@ function checkRedirect() {
 
 let currentPath = null;
 
+// Reels: the one reel you open (by clicking it, or by loading its link) plays.
+// Moving to any other reel from there (scrolling the pop-up, next arrow,
+// autoplay) is blocked, as is the Reels tab itself.
+let allowedReel = null;
+
+function routeAttr(fullLoad) {
+  const route = routeFor(location.pathname);
+  if (route !== "reels") return route;
+  const path = location.pathname;
+  if (path === "/reels/" || path === "/reels") return "reels";
+  if (path === allowedReel) return "reel";
+  if (fullLoad || Date.now() - pageClickAt < 1500) {
+    pageClickAt = 0; // One click opens one reel.
+    allowedReel = path;
+    return "reel";
+  }
+  return "reels";
+}
+
+// A hidden video keeps playing its sound, so blocked screens pause media.
+function pauseBlockedMedia() {
+  const route = document.documentElement && document.documentElement.getAttribute("data-sf-route");
+  if (route !== "reels" && route !== "stories") return;
+  for (const m of document.querySelectorAll("video, audio")) if (!m.paused) m.pause();
+}
+
 function onRoute() {
   // documentElement can still be null this early at document_start.
   if (!document.documentElement) return;
@@ -92,7 +122,7 @@ function onRoute() {
   // Reset flags from the previous page; Instagram may reuse layout elements.
   document.documentElement.removeAttribute("data-sf-search-ready");
   for (const el of document.querySelectorAll("[data-sf-hide]")) el.removeAttribute("data-sf-hide");
-  document.documentElement.setAttribute("data-sf-route", routeFor(location.pathname));
+  document.documentElement.setAttribute("data-sf-route", routeAttr(fullLoad));
   maybeForceFollowing(fullLoad);
   scheduleScan();
 }
@@ -214,10 +244,13 @@ onRoute();
 window.addEventListener("popstate", onRoute);
 setInterval(() => {
   onRoute();
+  pauseBlockedMedia();
   checkRedirect();
 }, 250);
+document.addEventListener("play", pauseBlockedMedia, true);
 new MutationObserver(() => {
   onRoute();
+  pauseBlockedMedia();
   checkRedirect();
   scheduleScan();
 }).observe(document, { childList: true, subtree: true });

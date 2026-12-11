@@ -29,7 +29,6 @@ html[data-sf-await-redirect] main[role="main"] {
 }
 
 /* Route-based blocking. content.js sets data-sf-route on <html>. */
-html[data-sf-route="reels"] main[role="main"],
 /* Explore: blank until content.js has isolated the search bar, if the page has one. */
 html[data-sf-route="explore"]:not([data-sf-search-ready]) main[role="main"] {
   display: none !important;
@@ -40,8 +39,13 @@ html[data-sf-route="explore"] main[role="main"] a:is([href*="/p/"], [href*="/ree
   display: none !important;
 }
 
-/* Story viewer: full-screen, so the whole app root is hidden. Back button exits. */
-html[data-sf-route="stories"] body > * {
+/*
+ * Story viewer and blocked reels: these open as full-screen pop-ups outside
+ * <main>, so the whole app root is hidden. Back button exits.
+ * data-sf-route="reel" (one reel you opened yourself) is left visible.
+ */
+html[data-sf-route="stories"] body > *,
+html[data-sf-route="reels"] body > * {
   display: none !important;
 }
 

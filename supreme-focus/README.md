@@ -20,7 +20,7 @@ Firefox add-on. Keeps posts from accounts you follow on instagram.com; removes S
 | Reels link (sidebar, mobile bar), profile Reels tabs | CSS on `href` |
 | Explore link (desktop) | CSS on `href` + icon label "Explore"; the mobile Search button shares the `/explore/` link and stays |
 | Reels inside the home feed | CSS: `article:has(a[href*="/reel/"])` |
-| `/reels/`, `/reel/...` pages | `<main>` hidden |
+| Reels viewer and pop-ups | The one reel you open (a click outside a pop-up, or loading its link) plays. Moving to any other reel (scrolling, next arrow, autoplay) and the Reels tab hide the whole screen and pause media; Back returns |
 | `/explore/` page | Recommendation grid hidden; search bar kept when the page has one (mobile layout), otherwise blank |
 | Stories row on the home feed | JS hides blocks above the first post that carry story markers (ring `canvas`, `/stories/` links, "Story" labels); blocks with navigation are searched inside so the mobile top bar stays |
 | Story viewer (`/stories/...`) | Whole page hidden; Back exits |
