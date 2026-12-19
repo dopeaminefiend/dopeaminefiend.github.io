@@ -1,8 +1,10 @@
 "use strict";
 
-// Redirect home to Instagram's "Following" feed: followed accounts only,
-// chronological. Set to false to keep Instagram's ranked feed.
-const FORCE_FOLLOWING_FEED = true;
+// Redirect home to Instagram's "Following" feed (chronological). Off: that
+// view has no stories row. The home feed keeps stories, and posts by accounts
+// you don't follow are filtered out below. Instagram's own "Following"
+// control still switches to the chronological view.
+const FORCE_FOLLOWING_FEED = false;
 
 // After any click on "Log out", every redirect is suspended for this long,
 // so the extension can never interrupt or undo a logout.
@@ -17,6 +19,11 @@ const SUGGESTION_LABELS = new Set([
   "Sponsored",
 ]);
 const CAUGHT_UP = /^you['’]re all caught up$/i;
+// Instagram shows a "Follow" button in a post's header only when you don't
+// follow its author. Matched within the top HEADER_PX of the post, so a
+// "Follow" in a caption or comment doesn't count.
+const FOLLOW_LABEL = "Follow";
+const HEADER_PX = 90;
 
 // ---------------------------------------------------------------- routing
 
@@ -26,7 +33,6 @@ function routeFor(pathname) {
   if (pathname === "/") return "home";
   if (pathname === "/explore/" || pathname === "/explore") return "explore";
   if (pathname.startsWith("/reels/") || /^\/([^/]+\/)?reel\//.test(pathname)) return "reels";
-  if (pathname.startsWith("/stories/")) return "stories";
   return "other";
 }
 
@@ -109,7 +115,7 @@ function routeAttr(fullLoad) {
 // A hidden video keeps playing its sound, so blocked screens pause media.
 function pauseBlockedMedia() {
   const route = document.documentElement && document.documentElement.getAttribute("data-sf-route");
-  if (route !== "reels" && route !== "stories") return;
+  if (route !== "reels") return;
   for (const m of document.querySelectorAll("video, audio")) if (!m.paused) m.pause();
 }
 
@@ -129,8 +135,22 @@ function onRoute() {
 
 // ---------------------------------------------------------------- feed filter
 
+// Each scan recomputes every hide flag from the current DOM and clears flags
+// that no longer apply. Instagram reuses containers when it swaps feeds in
+// place, so flags kept from an earlier pass would hide the new posts.
+let pending = new Set();
+
 function hide(el) {
-  if (el && !el.hasAttribute("data-sf-hide")) el.setAttribute("data-sf-hide", "");
+  if (el) pending.add(el);
+}
+
+function applyHides() {
+  for (const el of document.querySelectorAll("[data-sf-hide]")) {
+    if (!pending.has(el)) el.removeAttribute("data-sf-hide");
+  }
+  for (const el of pending) {
+    if (!el.hasAttribute("data-sf-hide")) el.setAttribute("data-sf-hide", "");
+  }
 }
 
 // Largest ancestor of el, below main, that contains no feed post.
@@ -160,25 +180,14 @@ function textMatches(main, test) {
   return out;
 }
 
-// Stories row: content above the first post that carries story markers
-// (ring canvases, /stories/ links, "Story" labels). Blocks that also hold
-// navigation (Messages, Home, notifications) are searched inside instead,
-// so the mobile top bar survives.
-const STORY_MARK = 'canvas, a[href^="/stories/"], [aria-label*="Story"], [aria-label*="story"]';
-const NAV_MARK = 'a[href^="/direct/"], a[href="/"], a[href*="/notifications"], input';
-
-function hideStories(el) {
-  if (!el.querySelector(STORY_MARK) && !el.matches(STORY_MARK)) return;
-  if (el.querySelector(NAV_MARK)) {
-    for (const child of el.children) hideStories(child);
-  } else {
-    hide(el);
-  }
-}
-
-function hideBefore(el, main) {
-  for (let node = el; node && node !== main; node = node.parentElement) {
-    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) hideStories(sib);
+// Posts whose author you don't follow, including ones that only reach your
+// feed because they tag or collaborate with someone you follow.
+function hideUnfollowedAuthors(main) {
+  for (const el of textMatches(main, (t) => t === FOLLOW_LABEL)) {
+    const article = el.closest("article");
+    if (!article || !el.closest('button, [role="button"]')) continue;
+    // A post already hidden has no layout: both tops read 0, so it stays hidden.
+    if (el.getBoundingClientRect().top - article.getBoundingClientRect().top < HEADER_PX) hide(article);
   }
 }
 
@@ -205,14 +214,8 @@ function scanExplore(main) {
   document.documentElement.setAttribute("data-sf-search-ready", "");
 }
 
-function scan() {
-  const route = routeFor(location.pathname);
-  const main = document.querySelector('main[role="main"]');
-  if (!main) return;
-  if (route === "explore") return scanExplore(main);
-  if (route !== "home" || !main.querySelector("article")) return;
-
-  hideBefore(main.querySelector("article"), main);
+function scanHome(main) {
+  if (!main.querySelector("article")) return;
 
   // Suggested and sponsored posts, plus suggestion blocks outside posts
   // (right-hand "Suggested for you" panel, in-feed account carousels).
@@ -223,10 +226,21 @@ function scan() {
     hide(blockWithoutPosts(link, main));
   }
 
+  hideUnfollowedAuthors(main);
+
   // After "You're all caught up" Instagram appends endless recommended posts.
   // Hiding everything after the marker also hides the infinite-scroll loader.
   const [marker] = textMatches(main, (t) => CAUGHT_UP.test(t));
   if (marker) hideAfter(blockWithoutPosts(marker, main), main);
+}
+
+function scan() {
+  pending = new Set();
+  const route = routeFor(location.pathname);
+  const main = document.querySelector('main[role="main"]');
+  if (main && route === "explore") scanExplore(main);
+  if (main && route === "home") scanHome(main);
+  applyHides();
 }
 
 let scanQueued = false;

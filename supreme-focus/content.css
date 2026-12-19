@@ -40,18 +40,16 @@ html[data-sf-route="explore"] main[role="main"] a:is([href*="/p/"], [href*="/ree
 }
 
 /*
- * Story viewer and blocked reels: these open as full-screen pop-ups outside
- * <main>, so the whole app root is hidden. Back button exits.
+ * Blocked reels open as full-screen pop-ups outside <main>, so the whole app
+ * root is hidden. Back button exits.
  * data-sf-route="reel" (one reel you opened yourself) is left visible.
  */
-html[data-sf-route="stories"] body > *,
 html[data-sf-route="reels"] body > * {
   display: none !important;
 }
 
 html[data-sf-route="explore"]:not([data-sf-search-ready]) body::after,
-html[data-sf-route="reels"] body::after,
-html[data-sf-route="stories"] body::after {
+html[data-sf-route="reels"] body::after {
   content: "Hidden by Supreme Focus";
   position: fixed;
   top: 50%;
