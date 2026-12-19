@@ -1,10 +1,9 @@
 "use strict";
 
-// Redirect home to Instagram's "Following" feed (chronological). Off: that
-// view has no stories row. The home feed keeps stories, and posts by accounts
-// you don't follow are filtered out below. Instagram's own "Following"
-// control still switches to the chronological view.
-const FORCE_FOLLOWING_FEED = false;
+// Redirect home to Instagram's "Following" feed: followed accounts only,
+// chronological. Instagram draws that view without a stories row; its own
+// "For you" toggle (an in-page move to "/", never redirected) shows stories.
+const FORCE_FOLLOWING_FEED = true;
 
 // After any click on "Log out", every redirect is suspended for this long,
 // so the extension can never interrupt or undo a logout.
@@ -125,31 +124,36 @@ function onRoute() {
   if (location.pathname + location.search === currentPath) return;
   const fullLoad = currentPath === null;
   currentPath = location.pathname + location.search;
-  // Reset flags from the previous page; Instagram may reuse layout elements.
   document.documentElement.removeAttribute("data-sf-search-ready");
-  for (const el of document.querySelectorAll("[data-sf-hide]")) el.removeAttribute("data-sf-hide");
   document.documentElement.setAttribute("data-sf-route", routeAttr(fullLoad));
   maybeForceFollowing(fullLoad);
-  scheduleScan();
+  // Recompute at once rather than after the debounce, so marks from the
+  // previous page don't linger on reused nodes.
+  scan();
 }
 
 // ---------------------------------------------------------------- feed filter
 
-// Each scan recomputes every hide flag from the current DOM and clears flags
-// that no longer apply. Instagram reuses containers when it swaps feeds in
-// place, so flags kept from an earlier pass would hide the new posts.
-let pending = new Set();
+// Each scan computes the full set of elements to hide, then diffs it against
+// the marks already on the page: unchanged nodes are not touched, so layout
+// only moves when something actually starts or stops being hidden.
+// "label": collapsed to a "Hidden by Supreme Focus" row.
+// "silent": collapsed to nothing (the loader after "You're all caught up",
+// so it can't keep triggering infinite scroll).
+let pending = new Map();
 
-function hide(el) {
-  if (el) pending.add(el);
+function hide(el, mode = "label") {
+  if (el) pending.set(el, mode);
 }
 
 function applyHides() {
   for (const el of document.querySelectorAll("[data-sf-hide]")) {
     if (!pending.has(el)) el.removeAttribute("data-sf-hide");
   }
-  for (const el of pending) {
-    if (!el.hasAttribute("data-sf-hide")) el.setAttribute("data-sf-hide", "");
+  for (const [el, mode] of pending) {
+    // A container that holds a post is never hidden; its posts are judged one by one.
+    if (el.tagName !== "ARTICLE" && el.querySelector("article")) continue;
+    if (el.getAttribute("data-sf-hide") !== mode) el.setAttribute("data-sf-hide", mode);
   }
 }
 
@@ -163,10 +167,23 @@ function blockWithoutPosts(el, main) {
   return node;
 }
 
-// Hide everything that follows el in document order, up to main.
+// True for content that sits above the first post (stories row, feed header).
+// It is never modified, so the stories row and the scroll position stay put.
+// An element already hidden has no layout, so it keeps its mark.
+function aboveFeed(el, first) {
+  if (el.hasAttribute("data-sf-hide")) return false;
+  return el.getBoundingClientRect().bottom <= first.getBoundingClientRect().top + 1;
+}
+
+// Everything after el in document order, up to main: posts are hidden one by
+// one, and blocks without posts (headings, the loader) as a whole.
 function hideAfter(el, main) {
+  const mark = (node) => {
+    if (node.tagName === "ARTICLE" || !node.querySelector("article")) hide(node, "silent");
+    else for (const child of node.children) mark(child);
+  };
   for (let node = el; node && node !== main; node = node.parentElement) {
-    for (let sib = node.nextElementSibling; sib; sib = sib.nextElementSibling) hide(sib);
+    for (let sib = node.nextElementSibling; sib; sib = sib.nextElementSibling) mark(sib);
   }
 }
 
@@ -186,8 +203,11 @@ function hideUnfollowedAuthors(main) {
   for (const el of textMatches(main, (t) => t === FOLLOW_LABEL)) {
     const article = el.closest("article");
     if (!article || !el.closest('button, [role="button"]')) continue;
-    // A post already hidden has no layout: both tops read 0, so it stays hidden.
-    if (el.getBoundingClientRect().top - article.getBoundingClientRect().top < HEADER_PX) hide(article);
+    if (article.hasAttribute("data-sf-hide")) {
+      hide(article, article.getAttribute("data-sf-hide"));
+    } else if (el.getBoundingClientRect().top - article.getBoundingClientRect().top < HEADER_PX) {
+      hide(article);
+    }
   }
 }
 
@@ -215,27 +235,30 @@ function scanExplore(main) {
 }
 
 function scanHome(main) {
-  if (!main.querySelector("article")) return;
+  const first = main.querySelector("article");
+  if (!first) return;
 
   // Suggested and sponsored posts, plus suggestion blocks outside posts
   // (right-hand "Suggested for you" panel, in-feed account carousels).
   for (const el of textMatches(main, (t) => SUGGESTION_LABELS.has(t))) {
-    hide(el.closest("article") || blockWithoutPosts(el, main));
+    const target = el.closest("article") || blockWithoutPosts(el, main);
+    if (!aboveFeed(target, first)) hide(target);
   }
   for (const link of main.querySelectorAll('a[href="/explore/people/"]')) {
-    hide(blockWithoutPosts(link, main));
+    const target = blockWithoutPosts(link, main);
+    if (!aboveFeed(target, first)) hide(target);
   }
 
   hideUnfollowedAuthors(main);
 
   // After "You're all caught up" Instagram appends endless recommended posts.
-  // Hiding everything after the marker also hides the infinite-scroll loader.
+  // Hiding the loader after the marker also stops infinite scroll.
   const [marker] = textMatches(main, (t) => CAUGHT_UP.test(t));
   if (marker) hideAfter(blockWithoutPosts(marker, main), main);
 }
 
 function scan() {
-  pending = new Set();
+  pending = new Map();
   const route = routeFor(location.pathname);
   const main = document.querySelector('main[role="main"]');
   if (main && route === "explore") scanExplore(main);

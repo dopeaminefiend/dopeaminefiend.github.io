@@ -1,6 +1,6 @@
 # Supreme Focus
 
-Firefox add-on. Keeps stories and posts from accounts you follow on instagram.com; removes Reels, Explore, posts by accounts you don't follow and recommended content.
+Firefox add-on. Shows posts from accounts you follow on instagram.com, newest first (Following feed); removes Reels, Explore, posts by accounts you don't follow and recommended content.
 
 ## Files
 
@@ -27,7 +27,9 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 | Suggestion sidebar and in-feed account carousels | JS text match + `/explore/people/` link |
 | Recommendations after "You're all caught up" | JS hides everything after the marker |
 
-Every scan recomputes all hide flags and clears ones that no longer apply, because Instagram reuses containers when it swaps feeds in place.
+Every scan computes the full set of elements to hide and diffs it against the marks on the page; unchanged nodes are not touched. Posts are hidden one by one: a container that holds an `<article>` is never marked, and CSS (`:not(:has(article))`) refuses to collapse one. Nothing above the first post (stories row, feed header) is modified.
+
+Hidden items collapse to a 32 px row drawn with pseudo-elements, no inserted nodes: an eye-slash icon (CSS mask over `currentColor`) and "Hidden by Supreme Focus", black in light mode and white in dark mode (`prefers-color-scheme`). Items after "You're all caught up" collapse to nothing.
 
 ## Limits
 
@@ -35,7 +37,7 @@ Every scan recomputes all hide flags and clears ones that no longer apply, becau
 - English UI only. Add translated labels to `SUGGESTION_LABELS`, `CAUGHT_UP` and `FOLLOW_LABEL` in `content.js`.
 - A followed author's collaboration post that shows a "Follow" button for the other collaborator is hidden too.
 - Reels from followed accounts are hidden.
-- Home keeps Instagram's ranked order, because the chronological Following view (`/?variant=following`) has no stories row. Instagram's own Following control switches to it in-page. `FORCE_FOLLOWING_FEED = true` makes it the default, without stories; that redirect fires only from a bare `/` once the logged-in UI is present, and any click on "Log out" suspends it for 60 s (`LOGOUT_QUIET_MS`).
+- Home redirects to the chronological Following feed (`/?variant=following`, undocumented) from a bare `/`, on a fresh load or a Home-link click, once the logged-in UI is present. Instagram draws that view without a stories row; its "For you" toggle (an in-page move to `/`, never redirected) shows them. Any click on "Log out" suspends redirects for 60 s (`LOGOUT_QUIET_MS`). `FORCE_FOLLOWING_FEED = false` keeps the ranked feed with stories.
 
 ## Develop
 

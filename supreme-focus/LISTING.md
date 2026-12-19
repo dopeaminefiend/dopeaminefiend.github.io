@@ -7,7 +7,7 @@ Paste these into the submission form.
 **Add-on URL slug:** supreme-focus
 
 **Summary** (250 char max):
-Instagram without the slot machine. Hides Reels, Explore, suggested posts, sponsored posts, posts from accounts you don't follow and the endless recommendations after "You're all caught up". Keeps stories and posts from people you follow.
+Instagram without the slot machine. Hides Reels, Explore, suggested posts, sponsored posts, posts from accounts you don't follow and the endless recommendations after "You're all caught up". Shows posts from people you follow, newest first.
 
 **Description:**
 Supreme Focus strips Instagram on the web down to the people you chose to follow.
@@ -21,8 +21,10 @@ Removed:
 - The bottomless stream of recommended posts after "You're all caught up"
 
 Kept:
-- Stories
-- Posts from accounts you follow. Instagram's own Following view shows them newest first
+- Posts from accounts you follow, newest first (Instagram's Following feed)
+- Stories, in Instagram's "For you" view
+
+Everything hidden in the feed is replaced by a small "Hidden by Supreme Focus" row, so you always know something was removed.
 - Messages, profiles, search, notifications
 
 No settings, no account, no data collected. Everything runs locally in your browser.
@@ -41,4 +43,4 @@ Notes:
 **Privacy policy:** not needed; the add-on declares no data collection.
 
 **Notes to reviewer:**
-Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and hide posts whose header shows a "Follow" button (author not followed). An optional redirect to Instagram's Following feed exists in the code but is off by default. Testing requires an Instagram account; no test account is provided.
+Content script only, no remote code, no network requests, no build step: the uploaded files are the source. Rules hide elements by link href and visible English labels, and hide posts whose header shows a "Follow" button (author not followed). The home page redirects to Instagram's own Following feed ("/?variant=following") once a logged-in page is present; redirects are suspended for 60 seconds after any click on "Log out". Hidden items are collapsed with CSS pseudo-elements; no nodes are inserted. Testing requires an Instagram account; no test account is provided.
