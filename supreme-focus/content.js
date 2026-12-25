@@ -1,9 +1,10 @@
 "use strict";
 
-// Redirect home to Instagram's "Following" feed: followed accounts only,
-// chronological. Instagram draws that view without a stories row; its own
-// "For you" toggle (an in-page move to "/", never redirected) shows stories.
-const FORCE_FOLLOWING_FEED = true;
+// Redirect home to Instagram's "Following" feed (chronological). Off:
+// Instagram draws that view without a stories row. Home keeps stories, and
+// posts by accounts you don't follow are filtered out below. Instagram's own
+// "Following" toggle still switches to the chronological view.
+const FORCE_FOLLOWING_FEED = false;
 
 // After any click on "Log out", every redirect is suspended for this long,
 // so the extension can never interrupt or undo a logout.
