@@ -60,7 +60,7 @@ html[data-sf-route="reels"] body::before {
 }
 
 [data-sf-hide="label"]:not(:has(article))::after {
-  content: "Hidden by Supreme Focus";
+  content: "Hidden by Deprisim";
 }
 
 [data-sf-hide="silent"]:not(:has(article)) {
@@ -117,7 +117,7 @@ html[data-sf-route="reels"] body::before {
 
 html[data-sf-route="explore"]:not([data-sf-search-ready]) body::after,
 html[data-sf-route="reels"] body::after {
-  content: "Hidden by Supreme Focus";
+  content: "Hidden by Deprisim";
   position: fixed;
   top: 50%;
   left: 50%;

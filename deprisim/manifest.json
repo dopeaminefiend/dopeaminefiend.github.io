@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Supreme Focus",
-  "version": "1.0.12",
+  "name": "Deprisim",
+  "version": "1.0.13",
   "description": "Instagram without the slot machine: hides Reels, Explore, suggested posts and ads. Keeps stories and posts from people you follow.",
   "author": "dopeaminefiend",
   "icons": {
@@ -13,7 +13,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "supreme-focus@dopeaminefiend",
+      "id": "deprisim@dopeaminefiend",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["none"]

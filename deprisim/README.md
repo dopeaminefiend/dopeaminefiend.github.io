@@ -1,4 +1,4 @@
-# Supreme Focus
+# Deprisim
 
 Firefox add-on. Keeps stories and posts from accounts you follow on instagram.com; removes Reels, Explore, posts by accounts you don't follow and recommended content.
 
@@ -10,7 +10,7 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 | `content.css` | Hides links and feed reels by `href`; blanks `/explore/` and Reels pages |
 | `content.js` | Hides posts by unfollowed authors, suggested/sponsored posts, suggestion panels, post-"caught up" recommendations |
 | `icons/icon.svg` | Icon source; `icon-*.png` are renders of it |
-| `build.sh` | Builds `../releases/supreme-focus-<version>.zip` for upload |
+| `build.sh` | Builds `../releases/deprisim-<version>.zip` for upload |
 | `LISTING.md` | Copy for the addons.mozilla.org listing |
 
 ## What is hidden
@@ -29,7 +29,7 @@ Firefox add-on. Keeps stories and posts from accounts you follow on instagram.co
 
 Every scan computes the full set of elements to hide and diffs it against the marks on the page; unchanged nodes are not touched. Posts are hidden one by one: a container that holds an `<article>` is never marked, and CSS (`:not(:has(article))`) refuses to collapse one. Nothing above the first post (stories row, feed header) is modified.
 
-Hidden items collapse to a 32 px row drawn with pseudo-elements, no inserted nodes: an eye-slash icon (CSS mask over `currentColor`) and "Hidden by Supreme Focus", black in light mode and white in dark mode (`prefers-color-scheme`). Items after "You're all caught up" collapse to nothing.
+Hidden items collapse to a 32 px row drawn with pseudo-elements, no inserted nodes: an eye-slash icon (CSS mask over `currentColor`) and "Hidden by Deprisim", black in light mode and white in dark mode (`prefers-color-scheme`). Items after "You're all caught up" collapse to nothing.
 
 ## Limits
 
@@ -49,4 +49,4 @@ Load `manifest.json` from `about:debugging#/runtime/this-firefox`. After edits, 
 2. Run `./build.sh`.
 3. Upload the zip at addons.mozilla.org/developers as a new version.
 
-The Firefox ID `supreme-focus@dopeaminefiend` is permanent once published; changing it creates a separate add-on.
+The Firefox ID `deprisim@dopeaminefiend` is permanent once published; changing it creates a separate add-on.

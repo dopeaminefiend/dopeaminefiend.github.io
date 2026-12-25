@@ -138,7 +138,7 @@ function onRoute() {
 // Each scan computes the full set of elements to hide, then diffs it against
 // the marks already on the page: unchanged nodes are not touched, so layout
 // only moves when something actually starts or stops being hidden.
-// "label": collapsed to a "Hidden by Supreme Focus" row.
+// "label": collapsed to a "Hidden by Deprisim" row.
 // "silent": collapsed to nothing (the loader after "You're all caught up",
 // so it can't keep triggering infinite scroll).
 let pending = new Map();

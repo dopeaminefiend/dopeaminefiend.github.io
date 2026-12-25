@@ -2,15 +2,15 @@
 
 Paste these into the submission form.
 
-**Name:** Supreme Focus
+**Name:** Deprisim
 
-**Add-on URL slug:** supreme-focus
+**Add-on URL slug:** deprisim
 
 **Summary** (250 char max):
 Instagram without the slot machine. Hides Reels, Explore, suggested posts, sponsored posts, posts from accounts you don't follow and the endless recommendations after "You're all caught up". Keeps stories and posts from people you follow.
 
 **Description:**
-Supreme Focus strips Instagram on the web down to the people you chose to follow.
+Deprisim strips Instagram on the web down to the people you chose to follow.
 
 Removed:
 - Posts from accounts you don't follow, including ones that only appear because they tag someone you follow
@@ -24,7 +24,7 @@ Kept:
 - Stories
 - Posts from accounts you follow. Instagram's own Following toggle shows them newest first
 
-Everything hidden in the feed is replaced by a small "Hidden by Supreme Focus" row, so you always know something was removed.
+Everything hidden in the feed is replaced by a small "Hidden by Deprisim" row, so you always know something was removed.
 - Messages, profiles, search, notifications
 
 No settings, no account, no data collected. Everything runs locally in your browser.
@@ -32,7 +32,7 @@ No settings, no account, no data collected. Everything runs locally in your brow
 Notes:
 - Works with Instagram's English interface. Other languages are not filtered yet.
 - Reels posted by accounts you follow are hidden too.
-- Supreme Focus is not affiliated with or endorsed by Instagram or Meta.
+- Deprisim is not affiliated with or endorsed by Instagram or Meta.
 
 **Categories:** Social & Communication
 
