@@ -22,7 +22,7 @@ This is a test copy. It installs in about 2 minutes, and **it removes itself whe
 If you have an older test version loaded, remove it first: open `about:debugging#/runtime/this-firefox` and click **Remove** under Supreme Focus or Deprisim.
 
 1. **Download the add-on.** Open this link in Firefox. It downloads one file; don't unzip it.
-   https://github.com/dopeaminefiend/dopeaminefiend.github.io/raw/claude/pensive-einstein-ze6o1v/releases/deprisim-1.0.13.zip
+   https://github.com/dopeaminefiend/dopeaminefiend.github.io/raw/main/releases/deprisim-1.0.13.zip
 2. **Open the debugging page.** Copy this into the Firefox address bar and press Enter:
    `about:debugging#/runtime/this-firefox`
 3. **Load it.** Click **Load Temporary Add-on...**, then select the file you downloaded (`deprisim-1.0.13.zip`, usually in your Downloads folder).
